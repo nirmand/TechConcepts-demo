@@ -1,6 +1,6 @@
-name: Securely deploy ASP.Net Core app to an Azure Web App
+name: Deploy ProductCatalog API and Database to Azure
 
-env:
+env: #Variables
   ASPNETCORE_ENVIRONMENT: "Production"
   AZURE_WEBAPP_PACKAGE_PATH: './publish'
   DOTNET_VERSION: '9.x'
@@ -8,9 +8,9 @@ env:
   API_PROJECT_PATH: "./src/ProductCatalog.API/ProductCatalog.API.csproj"
   PUBLISH_DIR: "./publish"
   DB_CONTEXT_NAME: "ContentDbContext"
-  DB_PROVIDER: "SqlServer"
+  DB_PROVIDER: "SqlServer" #Application specific variable
   
-on:
+on: #Build Triggers
   workflow_dispatch:
 
 permissions: #Required for OIDC federated authentication for GitHub workflow

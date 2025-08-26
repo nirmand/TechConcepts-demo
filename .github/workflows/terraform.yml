@@ -1,8 +1,12 @@
-name: Terraform
+name: Provisioning Staging Environment
 
 on:
   workflow_dispatch:
 
+permissions:
+  id-token: write # This is required for OIDC authentication
+  contents: read # This is needed to check out your repository
+  
 jobs:
   terraform:
     runs-on: ubuntu-latest

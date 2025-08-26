@@ -1,4 +1,4 @@
-resource_group_name = "rg-techconcepts-staging"
+resource_group_name = "techconcepts-rg-staging"
 location            = "swedencentral"
 tags = {
   environment = "staging"

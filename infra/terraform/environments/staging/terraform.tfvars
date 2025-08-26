@@ -1,3 +1,4 @@
+subscription_id     = "b97a9d60-ce8d-4626-aa99-1788170797d4"
 resource_group_name = "techconcepts-rg-staging"
 location            = "swedencentral"
 tags = {

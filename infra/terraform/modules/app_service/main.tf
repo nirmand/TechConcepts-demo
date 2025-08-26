@@ -2,8 +2,8 @@ resource "azurerm_service_plan" "plan" {
   name                = var.plan_name
   location            = var.location
   resource_group_name = var.resource_group_name
-  sku_name            = "S1"
-  os_type             = "Windows"
+  sku_name            = "B1"
+  os_type             = "linux"
   tags                = var.tags
 }
 

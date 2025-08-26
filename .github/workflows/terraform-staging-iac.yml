@@ -28,5 +28,5 @@ jobs:
         run: terraform init
         working-directory: ./infra/terraform
       - name: Terraform Plan
-        run: terraform plan -input=false -var-file=./environments/dev/terraform.tfvars
+        run: terraform plan -input=false -var-file=./environments/staging/terraform.tfvars
         working-directory: ./infra/terraform

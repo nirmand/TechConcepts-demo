@@ -13,7 +13,6 @@ resource "azurerm_linux_web_app" "app" {
   resource_group_name = var.resource_group_name
   service_plan_id = azurerm_service_plan.plan.id
   https_only = true
-  key_vault_reference_identity_id = SystemAssigned
   public_network_access_enabled = true
 
 

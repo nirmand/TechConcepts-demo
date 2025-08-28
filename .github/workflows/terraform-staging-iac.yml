@@ -40,4 +40,4 @@ jobs:
       #   with:
       #     name: terraform-plan
       - name: Terraform Apply
-        run: terraform apply -auto-approve tfplan.out
+        run: terraform apply -auto-approve ./infra/terraform/tfplan.out

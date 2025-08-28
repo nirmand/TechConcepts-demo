@@ -12,13 +12,19 @@ resource "azurerm_linux_web_app" "app" {
   location            = var.location
   resource_group_name = var.resource_group_name
   service_plan_id = azurerm_service_plan.plan.id
+  https_only = true
+  key_vault_reference_identity_id = SystemAssigned
+  public_network_access_enabled = true
+
 
   identity {
     type = "SystemAssigned"
   }
 
   site_config {
-  # Runtime is not explicitly set here; configure later if needed via slot/container settings.
+    application_stack {
+      dotnet_version = "9.0"
+    }
   }
 
   tags = var.tags

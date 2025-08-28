@@ -28,5 +28,16 @@ jobs:
         run: terraform init
         working-directory: ./infra/terraform
       - name: Terraform Plan
-        run: terraform plan -input=false -var-file=./environments/staging/terraform.tfvars
+        run: terraform plan -input=false -var-file=./environments/staging/terraform.tfvars -out=tfplan.out
         working-directory: ./infra/terraform
+      - name: Upload Terraform Plan Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: terraform-plan
+          path: tfplan.out
+      - name: Download Terraform Plan Artifact
+        uses: actions/download-artifact@v3
+        with:
+          name: terraform-plan
+      - name: Terraform Apply
+        run: terraform apply -auto-approve tfplan.out

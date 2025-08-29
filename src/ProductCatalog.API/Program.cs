@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using MediatR;
 using Serilog;
-using Serilog.Enrichers.CorrelationId;
 using ProductCatalog.Infrastructure.Data;
 using ProductCatalog.Domain.Repositories;
 using ProductCatalog.Infrastructure.Repositories;
@@ -12,8 +10,14 @@ using ProductCatalog.Application.Handlers;
 using ProductCatalog.API.Middleware;
 using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Identity.Web;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Add an authentication scheme
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration);
 
 // Configure Serilog with configurable path and correlation IDs
 var logsPath = builder.Configuration["LogsPath"] ?? "../../../logs";

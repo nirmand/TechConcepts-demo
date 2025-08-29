@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
@@ -12,6 +13,7 @@ namespace ProductCatalog.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/catalog/products")]
+[Authorize]
 public class ProductsController : ControllerBase
 {
     private readonly IMediator _mediator;

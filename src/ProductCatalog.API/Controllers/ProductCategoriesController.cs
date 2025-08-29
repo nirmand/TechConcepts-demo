@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
@@ -11,6 +12,7 @@ namespace ProductCatalog.API.Controllers;
 /// API Controller for ProductCategory management
 /// </summary>
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/catalog/productCategories")]
 public class ProductCategoriesController : ControllerBase
 {

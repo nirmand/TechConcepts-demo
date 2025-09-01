@@ -3,5 +3,6 @@ output "vnet_id" {
 }
 
 output "subnet_id" {
-  value = azurerm_subnet.subnet.id
+  value       = try(azurerm_subnet.subnet["PrivateEndpoint-subnet"].id, null)
+  description = "ID of 'PrivateEndpoint-subnet' if present; null if not created"
 }

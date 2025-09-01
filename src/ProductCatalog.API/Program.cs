@@ -16,9 +16,11 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var azureADConfig = builder.Configuration.GetSection("AzureAD");
+
 // Add an authentication scheme
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAD"));
+    .AddMicrosoftIdentityWebApi(azureADConfig);
 
 // Configure Serilog with configurable path and correlation IDs
 var logsPath = builder.Configuration["LogsPath"] ?? "../../../logs";
@@ -65,6 +67,33 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1",
     new() { Title = "Products Catalog API", Version = "v1" });
 
+    // Build authority and scopes (support either Azure AD or Azure AD B2C via Authority config)
+    var authority = azureADConfig["Authority"];
+    if (string.IsNullOrEmpty(authority))
+    {
+        var tenantId = azureADConfig["TenantId"];
+        authority = $"https://login.microsoftonline.com/{tenantId}";
+    }
+
+    var scopesRaw = azureADConfig["Scopes"] ?? "";
+    var scopes = scopesRaw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var scopesDict = scopes.ToDictionary(s => s, s => "access");
+
+    // Add OAuth2 / OpenID Connect security definition (Authorization Code flow)
+    c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.OAuth2,
+        Flows = new OpenApiOAuthFlows
+        {
+            AuthorizationCode = new OpenApiOAuthFlow
+            {
+                AuthorizationUrl = new Uri($"{authority}/oauth2/v2.0/authorize"),
+                TokenUrl = new Uri($"{authority}/oauth2/v2.0/token"),
+                Scopes = scopesDict
+            }
+        }
+    });
+
     // Add security requirement to all operations
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
@@ -77,7 +106,7 @@ builder.Services.AddSwaggerGen(c =>
                     Id = "oauth2"
                 }
             },
-            new[] { builder.Configuration["AzureAd:Scopes"] }
+            new[] { builder.Configuration["AzureAD:Scopes"] }
         }
     });
 });
@@ -153,7 +182,7 @@ var app = builder.Build();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "My API v1");
-        c.OAuthClientId(builder.Configuration["AzureAd:ClientId"]);
+        c.OAuthClientId(builder.Configuration["AzureAD:ClientId"]);
         c.OAuthUsePkce(); // Recommended for public clients like Swagger UI
         c.OAuthScopeSeparator(" ");
         c.OAuthAdditionalQueryStringParams(new Dictionary<string, string> { { "prompt", "consent" } }); // Forces consent

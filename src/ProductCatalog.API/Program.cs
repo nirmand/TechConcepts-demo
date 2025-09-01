@@ -12,12 +12,13 @@ using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add an authentication scheme
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration);
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAD"));
 
 // Configure Serilog with configurable path and correlation IDs
 var logsPath = builder.Configuration["LogsPath"] ?? "../../../logs";
@@ -61,7 +62,24 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new() { Title = "Products Catalog API", Version = "v1" });
+    c.SwaggerDoc("v1",
+    new() { Title = "Products Catalog API", Version = "v1" });
+
+    // Add security requirement to all operations
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "oauth2"
+                }
+            },
+            new[] { builder.Configuration["AzureAd:Scopes"] }
+        }
+    });
 });
 
 // Add correlation ID services
@@ -132,7 +150,14 @@ var app = builder.Build();
 // if (app.Environment.IsDevelopment()) //TODO: Uncomment this later on.
 // {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "My API v1");
+        c.OAuthClientId(builder.Configuration["AzureAd:ClientId"]);
+        c.OAuthUsePkce(); // Recommended for public clients like Swagger UI
+        c.OAuthScopeSeparator(" ");
+        c.OAuthAdditionalQueryStringParams(new Dictionary<string, string> { { "prompt", "consent" } }); // Forces consent
+    });
 // }
 
 // Add Serilog request logging middleware

@@ -1,40 +1,17 @@
 {
   "profiles": {
-    "http": {
+    "ProductCatalog.API": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
       "launchUrl": "swagger",
-      "applicationUrl": "http://localhost:2000",
+      "applicationUrl": "http://localhost:2000;https://localhost:2001",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "AzureAd__ClientId": "c8487181-6b04-461e-8a0f-a87c4927edf9",
+        "AzureAd__TenantId": "648db68e-d845-426b-b9aa-d6b9eda85cf9",
+        "AzureAd__Scopes": "api://c8487181-6b04-461e-8a0f-a87c4927edf9/access_as_user"
       }
-    },
-    "https": {
-      "commandName": "Project",
-      "dotnetRunMessages": true,
-      "launchBrowser": true,
-      "launchUrl": "swagger",
-      "applicationUrl": "https://localhost:2001;http://localhost:2000",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    },
-    "IIS Express": {
-      "commandName": "IISExpress",
-      "launchBrowser": true,
-      "launchUrl": "swagger",
-      "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
-    }
-  },
-  "iisSettings": {
-    "windowsAuthentication": false,
-    "anonymousAuthentication": true,
-    "iisExpress": {
-      "applicationUrl": "http://localhost:2080",
-      "sslPort": 5081
     }
   }
 }

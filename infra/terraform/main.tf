@@ -18,14 +18,14 @@ locals {
 #   tags                = local.common_tags
 # }
 
-# module "vnet" {
-#   source              = "./modules/vnet"
-#   name                = var.vnet_name
-#   location            = var.location
-#   resource_group_name = var.resource_group_name
-#   address_space       = var.vnet_address_space
-#   tags                = local.common_tags
-# }
+module "vnet" {
+  source              = "./modules/vnet"
+  name                = var.vnet_name
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  address_space       = var.vnet_address_space
+  tags                = local.common_tags
+}
 
 # module "private_dns" {
 #   source              = "./modules/private_dns"

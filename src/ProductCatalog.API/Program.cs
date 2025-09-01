@@ -71,9 +71,15 @@ builder.Services.AddSwaggerGen(c =>
         authority = $"https://login.microsoftonline.com/{tenantId}";
     }
 
-    var scopesRaw = azureADConfig["Scopes"] ?? "";
-    var scopes = scopesRaw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    var scopesDict = scopes.ToDictionary(s => s, s => "access");
+    // Read API scope and SPA client id (SPA is used by Swagger UI)
+    var apiScope = azureADConfig["ApiScope"] ?? $"api://{azureADConfig["ClientId"]}/access_as_user";
+    var swaggerClientId = azureADConfig["SwaggerClientId"] ?? azureADConfig["ClientId"];
+
+    var scopesDict = new Dictionary<string, string>
+    {
+        { apiScope, "Access the API as signed-in user" }
+    };
+
 
     // Add OAuth2 / OpenID Connect security definition (Authorization Code flow)
     c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
@@ -102,7 +108,7 @@ builder.Services.AddSwaggerGen(c =>
                     Id = "oauth2"
                 }
             },
-            new[] { builder.Configuration["AzureAD:Scopes"] }
+            new[] { apiScope }
         }
     });
 });
@@ -176,6 +182,39 @@ builder.Services.AddScoped<IUpdateProductCategoryRequestValidator, UpdateProduct
 builder.Services.AddScoped<IAddProductRequestValidator, AddProductRequestValidator>();
 builder.Services.AddScoped<IUpdateProductRequestValidator, UpdateProductRequestValidator>();
 
+
+#region "For enriched validation of JWT token"
+// Ensure JwtBearer options explicitly match authority/audience and log failures
+builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+{
+    var authority = azureADConfig["Authority"];
+    if (!string.IsNullOrEmpty(authority))
+    {
+        options.Authority = authority;
+    }
+    var apiAudience = azureADConfig["ClientId"];
+    if (!string.IsNullOrEmpty(apiAudience))
+    {
+        options.Audience = apiAudience;
+    }
+
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = ctx =>
+        {
+            Log.Logger.Error(ctx.Exception, "JWT validation failed: {Message}", ctx.Exception.Message);
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = ctx =>
+        {
+            Log.Logger.Information("Token validated for {sub}", ctx.Principal?.FindFirst("sub")?.Value);
+            return Task.CompletedTask;
+        }
+    };
+});
+#endregion
+
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
@@ -185,7 +224,8 @@ var app = builder.Build();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "My API v1");
-        c.OAuthClientId(builder.Configuration["AzureAD:ClientId"]);
+        var swaggerClientId = builder.Configuration["AzureAD:SwaggerClientId"] ?? builder.Configuration["AzureAD:ClientId"];
+        c.OAuthClientId(swaggerClientId);
         c.OAuthUsePkce(); // Recommended for public clients like Swagger UI
         c.OAuthScopeSeparator(" ");
         c.OAuthAdditionalQueryStringParams(new Dictionary<string, string> { { "prompt", "consent" } }); // Forces consent

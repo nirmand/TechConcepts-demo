@@ -25,3 +25,7 @@ variable "app_service_plan_name" { type = string }
 variable "private_endpoint_name" { type = string }
 variable "private_dns_zone_id" { type = string }
 variable "subscription_id" { type = string }
+variable "subnets" {
+  type    = list(map(any))
+  default = []
+}

@@ -25,6 +25,7 @@ module "vnet" {
   resource_group_name = var.resource_group_name
   address_space       = var.vnet_address_space
   tags                = local.common_tags
+  subnets             = var.subnets
 }
 
 # module "private_dns" {
@@ -86,7 +87,7 @@ module "app_service" {
 #   name                = var.private_endpoint_name
 #   location            = var.location
 #   resource_group_name = var.resource_group_name
-#   subnet_id           = module.vnet.subnet_id
+#   subnet_id           = module.vnet.private_endpoint_subnet_id
 #   private_dns_zone_id = module.private_dns.private_dns_zone_id
 #   target_resource_id  = module.sql.server_id
 #   subresource_names   = ["sqlServer"]

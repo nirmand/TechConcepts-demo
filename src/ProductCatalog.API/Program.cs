@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Identity.Web;
+using Microsoft.OpenApi.Models;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
 using ProductCatalog.Infrastructure.Data;
 using ProductCatalog.Domain.Repositories;
 using ProductCatalog.Infrastructure.Repositories;
@@ -8,11 +10,9 @@ using ProductCatalog.Application.Validators;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.Handlers;
 using ProductCatalog.API.Middleware;
+using Serilog;
 using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Identity.Web;
-using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,20 +22,9 @@ var azureADConfig = builder.Configuration.GetSection("AzureAD");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(azureADConfig);
 
-// Configure Serilog with configurable path and correlation IDs
+#region "Logging Configurations"
 var logsPath = builder.Configuration["LogsPath"] ?? "../../../logs";
-var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "";
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 var fullLogsPath = Path.GetFullPath(logsPath);
-
-if (String.IsNullOrEmpty(databaseProvider))
-{
-    throw new Exception("Missing Configurations - Database connnection provider not found!");
-}
-if (String.IsNullOrEmpty(connectionString))
-{
-    throw new Exception("Missing Configurations - Connection String not found!");
-}
 
 // Ensure logs directory exists
 if (!Directory.Exists(fullLogsPath))
@@ -58,10 +47,17 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 
 builder.Host.UseSerilog();
+// Add logging service
+builder.Services.AddScoped<ILoggingService, SerilogLoggingService>();
+builder.Services.AddSingleton(Log.Logger);
+
+#endregion
 
 // Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1",
@@ -111,8 +107,6 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Add correlation ID services
-builder.Services.AddHttpContextAccessor();
 
 // Add CORS
 var corsOrigins = builder.Configuration.GetSection("CORS:Origins").Get<string[]>() ?? new[] { "http://localhost:3000" };
@@ -127,12 +121,24 @@ builder.Services.AddCors(options =>
     });
 });
 
+#region "Database Context"
+var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "";
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+if (String.IsNullOrEmpty(databaseProvider))
+{
+    throw new Exception("Missing Configurations - Database connnection provider not found!");
+}
+if (String.IsNullOrEmpty(connectionString))
+{
+    throw new Exception("Missing Configurations - Connection String not found!");
+}
 // Add DbContext
 if (databaseProvider == "SqlServer")
 {
     builder.Services.AddDbContext<ContentDbContext>(options =>
-        options.UseSqlServer(connectionString, 
-        sqlServerOptionsAction:sqlOptions =>
+        options.UseSqlServer(connectionString,
+        sqlServerOptionsAction: sqlOptions =>
             {
                 sqlOptions.EnableRetryOnFailure(
                     maxRetryCount: 5, // Maximum number of retries
@@ -146,16 +152,13 @@ else
     builder.Services.AddDbContext<ContentDbContext>(options =>
         options.UseSqlite(connectionString));
 }
+#endregion
 // Add Unit of Work
-    builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ContentDbContext>());
+builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ContentDbContext>());
 
 // Add repositories
 builder.Services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
-
-// Add logging service
-builder.Services.AddScoped<ILoggingService, SerilogLoggingService>();
-builder.Services.AddSingleton(Log.Logger);
 
 // Add MediatR
 builder.Services.AddMediatR(cfg =>
@@ -209,12 +212,12 @@ app.UseSerilogRequestLogging(options =>
 
 // Add global exception handling middleware
 app.UseMiddleware<GlobalExceptionMiddleware>();
-
 app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthorization();
 app.MapControllers();
 
+#region "Database initialization"
 // Ensure database directory and database are created (skip for testing environment)
 var skipDbInit = Environment.GetEnvironmentVariable("SKIP_DB_INIT") == "true" ||
                  app.Environment.IsEnvironment("Testing");
@@ -254,6 +257,7 @@ if (!skipDbInit)
         Console.WriteLine($"Database initialization skipped due to error: {ex.Message}");
     }
 }
+#endregion
 
 app.Run();
 

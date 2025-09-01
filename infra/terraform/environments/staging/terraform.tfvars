@@ -7,8 +7,6 @@ tags = {
 
 log_analytics_name        = "DefaultWorkspace-a9aa8d98-fa1c-9173-cd14-1457011482d1-SEC"
 app_insights_name         = "TechConcept-AppInsights-Staging"
-vnet_name                 = "productcatalog-vnet"
-vnet_address_space        = ["10.0.0.0/16"]
 sql_server_name           = "techconcepts-staging"
 sql_admin_username        = "sqladminuser"
 sql_admin_password        = "ChangeMe123!"
@@ -17,3 +15,25 @@ app_service_name          = "ProductStagingAPI"
 app_service_plan_name     = "ProductStaging"
 private_endpoint_name     = "techconcepts-staging-endpoint"
 private_dns_zone_id       = "<privatednszone-resource-id>"
+vnet_name                 = "productcatalog-vnet"
+vnet_address_space        = ["10.0.0.0/16"]
+
+subnets = [
+  { name = "default", address_prefixes = ["10.0.0.0/24"] },
+  {
+    name = "ProductCatalog-subnet"
+    address_prefixes = ["10.0.1.0/24"]
+    delegation = [
+      {
+        name = "Microsoft.Web/serverFarms"
+        service_delegation = [
+          {
+            name = "Microsoft.Web/serverFarms"
+            actions = ["Microsoft.Network/virtualNetworks/subnets/action"]
+          }
+        ]
+      }
+    ]
+  },
+  { name = "PrivateEndpoint-subnet", address_prefixes = ["10.0.2.0/24"], private_endpoint_network_policies = "Disabled" }
+]

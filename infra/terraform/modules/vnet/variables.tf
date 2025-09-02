@@ -5,6 +5,6 @@ variable "resource_group_name" { type = string }
 variable "tags" { type = map(string) }
 
 variable "subnets" {
-  type = list(map(any))
+  type = list(any)
   default = []
 }

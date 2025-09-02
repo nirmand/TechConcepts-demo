@@ -26,6 +26,16 @@ variable "private_endpoint_name" { type = string }
 variable "private_dns_zone_id" { type = string }
 variable "subscription_id" { type = string }
 variable "subnets" {
-  type    = list(any)
+  type = list(object({
+    name             = string
+    address_prefixes = list(string)
+    delegation       = optional(list(object({
+      name             = string
+      service_delegation = optional(list(object({
+        name    = string
+        actions = list(string)
+      })))
+    })))
+  }))
   default = []
 }

@@ -15,11 +15,11 @@ resource "azurerm_subnet" "subnet" {
   address_prefixes     = lookup(each.value, "address_prefixes", [])
 
   dynamic "delegation" {
-    for_each = lookup(each.value, "delegation", [])
+    for_each = lookup(each.value, "delegation", null)!= null ? [lookup(each.value, "delegation")] : []
     content {
       name = delegation.value.name
       dynamic "service_delegation" {
-        for_each = lookup(delegation.value, "service_delegation", [])
+        for_each = lookup(delegation.value, "service_delegation")
         content {
           name    = service_delegation.value.name
           actions = lookup(service_delegation.value, "actions", [])

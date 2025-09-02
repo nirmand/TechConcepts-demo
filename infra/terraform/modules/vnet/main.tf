@@ -14,18 +14,17 @@ resource "azurerm_subnet" "subnet" {
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = lookup(each.value, "address_prefixes", [])
 
-    dynamic "delegation" {
+  dynamic "delegation" {
     for_each = lookup(each.value, "delegation", [])
     content {
       name = delegation.value.name
-
       dynamic "service_delegation" {
         for_each = lookup(delegation.value, "service_delegation", [])
         content {
           name    = service_delegation.value.name
           actions = lookup(service_delegation.value, "actions", [])
         }
-      }
+      }      
     }
-  }
+  }  
 }

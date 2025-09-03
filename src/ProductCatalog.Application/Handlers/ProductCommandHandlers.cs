@@ -58,7 +58,7 @@ public class CreateProductCommandHandler : ICommandHandler<CreateProductCommand,
 
             // Create domain entity
             var product = new Product(request.ProductName, request.ProductCategoryId);
-            
+            product.CreatedBy = request.CreatedBy;
             // Save to repository
             var createdProduct = await _productRepository.AddAsync(product, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -130,7 +130,7 @@ public class UpdateProductCommandHandler : ICommandHandler<UpdateProductCommand,
 
             // Update domain entity
             product.UpdateProductName(request.ProductName);
-            
+            product.ModifiedBy = request.ModifiedBy;
             // Save changes
             var updatedProduct = await _productRepository.UpdateAsync(product, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,10 @@ public class ProductsController : ControllerBase
     private readonly IAddProductRequestValidator _addProductValidator;
     private readonly IUpdateProductRequestValidator _updateProductValidator;
 
+    private readonly string _userId = String.Empty;
+
     public ProductsController(
+        IHttpContextAccessor httpContextAccessor,
         IMediator mediator,
         IAddProductRequestValidator addProductValidator,
         IUpdateProductRequestValidator updateProductValidator)
@@ -28,6 +32,7 @@ public class ProductsController : ControllerBase
         _mediator = mediator;
         _addProductValidator = addProductValidator;
         _updateProductValidator = updateProductValidator;
+        _userId = httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
     }
 
     /// <summary>
@@ -82,7 +87,7 @@ public class ProductsController : ControllerBase
             return BadRequest(validationResult.Errors);
         }
 
-        var command = new CreateProductCommand(request.ProductName, request.ProductCategoryId);
+        var command = new CreateProductCommand(request.ProductName, request.ProductCategoryId, _userId);
         var result = await _mediator.Send(command);
         
         return CreatedAtAction(nameof(GetProduct), new { id = result.Id }, result);
@@ -101,7 +106,7 @@ public class ProductsController : ControllerBase
             return BadRequest(validationResult.Errors);
         }
 
-        var command = new UpdateProductCommand(id, request.ProductName, request.ProductCategoryId);
+        var command = new UpdateProductCommand(id, request.ProductName, request.ProductCategoryId, _userId);
         var result = await _mediator.Send(command);
         
         return Ok(result);

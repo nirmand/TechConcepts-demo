@@ -11,10 +11,13 @@ public class CreateProductCommand : ICommand<GetProductResponse>
     public string ProductName { get; }
     public int ProductCategoryId { get; }
 
-    public CreateProductCommand(string productName, int productCategoryId)
+    public string CreatedBy { get; }
+
+    public CreateProductCommand(string productName, int productCategoryId, string userId)
     {
         ProductName = productName;
         ProductCategoryId = productCategoryId;
+        CreatedBy = userId;
     }
 }
 
@@ -26,12 +29,14 @@ public class UpdateProductCommand : ICommand<GetProductResponse>
     public int Id { get; }
     public string ProductName { get; }
     public int ProductCategoryId { get; }
+    public string ModifiedBy { get; }
 
-    public UpdateProductCommand(int id, string productName, int productCategoryId)
+    public UpdateProductCommand(int id, string productName, int productCategoryId, string userId)
     {
         Id = id;
         ProductName = productName;
         ProductCategoryId = productCategoryId;
+        ModifiedBy = userId;
     }
 }
 

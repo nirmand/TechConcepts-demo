@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,8 +20,9 @@ public class ProductCategoriesController : ControllerBase
     private readonly IMediator _mediator;
     private readonly IAddProductCategoryRequestValidator _addProductCategoryValidator;
     private readonly IUpdateProductCategoryRequestValidator _updateProductCategoryValidator;
-
+    private readonly string _userId = String.Empty;
     public ProductCategoriesController(
+        IHttpContextAccessor httpContextAccessor,
         IMediator mediator,
         IAddProductCategoryRequestValidator addProductCategoryValidator,
         IUpdateProductCategoryRequestValidator updateProductCategoryValidator)
@@ -28,6 +30,7 @@ public class ProductCategoriesController : ControllerBase
         _mediator = mediator;
         _addProductCategoryValidator = addProductCategoryValidator;
         _updateProductCategoryValidator = updateProductCategoryValidator;
+        _userId = httpContextAccessor.HttpContext?.User.FindFirstValue("http://schemas.microsoft.com/identity/claims/objectidentifier") ?? "unknown";
     }
 
     /// <summary>
@@ -71,7 +74,7 @@ public class ProductCategoriesController : ControllerBase
             return BadRequest(validationResult.Errors);
         }
 
-        var command = new CreateProductCategoryCommand(request.ProductCategoryName);
+        var command = new CreateProductCategoryCommand(request.ProductCategoryName, _userId);
         var result = await _mediator.Send(command);
         
         return CreatedAtAction(nameof(GetProductCategory), new { id = result.Id }, result);
@@ -90,7 +93,7 @@ public class ProductCategoriesController : ControllerBase
             return BadRequest(validationResult.Errors);
         }
 
-        var command = new UpdateProductCategoryCommand(id, request.ProductCategoryName);
+        var command = new UpdateProductCategoryCommand(id, request.ProductCategoryName, _userId);
         var result = await _mediator.Send(command);
         
         return Ok(result);

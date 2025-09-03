@@ -9,10 +9,12 @@ namespace ProductCatalog.Application.Commands;
 public class CreateProductCategoryCommand : ICommand<GetProductCategoryResponse>
 {
     public string ProductCategoryName { get; }
+    public string CreatedBy { get; }
 
-    public CreateProductCategoryCommand(string productCategoryName)
+    public CreateProductCategoryCommand(string productCategoryName, string userId)
     {
         ProductCategoryName = productCategoryName;
+        CreatedBy = userId;
     }
 }
 
@@ -23,11 +25,13 @@ public class UpdateProductCategoryCommand : ICommand<GetProductCategoryResponse>
 {
     public int Id { get; }
     public string ProductCategoryName { get; }
+    public string ModifiedBy { get; }
 
-    public UpdateProductCategoryCommand(int id, string productCategoryName)
+    public UpdateProductCategoryCommand(int id, string productCategoryName, string userId)
     {
         Id = id;
         ProductCategoryName = productCategoryName;
+        ModifiedBy = userId;
     }
 }
 

@@ -21,7 +21,6 @@ public class ProductUpdatedEvent : BaseDomainEvent
     public int ProductId { get; }
     public string OldName { get; }
     public string NewName { get; }
-
     public ProductUpdatedEvent(int productId, string oldName, string newName)
     {
         ProductId = productId;

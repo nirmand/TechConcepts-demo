@@ -48,7 +48,7 @@ public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProduct
 
             // Create domain entity
             var productCategory = new ProductCategory(request.ProductCategoryName);
-            
+            productCategory.CreatedBy = request.CreatedBy;
             // Save to repository
             var createdProductCategory = await _productCategoryRepository.AddAsync(productCategory, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -108,6 +108,7 @@ public class UpdateProductCategoryCommandHandler : ICommandHandler<UpdateProduct
             {
                 throw new DuplicateEntityException(nameof(ProductCategory), nameof(ProductCategory.ProductCategoryName), request.ProductCategoryName);
             }
+            productCategory.ModifiedBy = request.ModifiedBy;
 
             // Update domain entity
             productCategory.UpdateProductCategoryName(request.ProductCategoryName);

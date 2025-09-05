@@ -14,7 +14,7 @@ namespace ProductCatalog.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/catalog/products")]
-[Authorize]
+//[Authorize]
 public class ProductsController : ControllerBase
 {
     private readonly IMediator _mediator;

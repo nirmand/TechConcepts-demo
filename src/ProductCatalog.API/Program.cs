@@ -200,6 +200,7 @@ var app = builder.Build();
         var swaggerClientId = builder.Configuration["AzureAD:SwaggerClientId"] ?? builder.Configuration["AzureAD:ClientId"];
         c.OAuthClientId(swaggerClientId);
         c.OAuthUsePkce(); // Recommended for public clients like Swagger UI
+        c.OAuthUseBasicAuthenticationWithAccessCodeGrant();
         c.OAuthScopes(builder.Configuration["AzureAD:ApiScope"]);
         c.OAuthScopeSeparator(" ");
         c.OAuthAdditionalQueryStringParams(new Dictionary<string, string> { { "prompt", "consent" } }); // Forces consent

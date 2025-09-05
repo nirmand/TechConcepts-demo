@@ -13,7 +13,7 @@ namespace ProductCatalog.API.Controllers;
 /// API Controller for ProductCategory management
 /// </summary>
 [ApiController]
-[Authorize(Roles = "Admin")]
+//[Authorize(Roles = "Admin")]
 [Route("api/catalog/productCategories")]
 public class ProductCategoriesController : ControllerBase
 {

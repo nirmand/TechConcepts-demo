@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
 using Microsoft.OpenApi.Models;
 using Microsoft.EntityFrameworkCore;
@@ -13,14 +12,14 @@ using ProductCatalog.API.Middleware;
 using Serilog;
 using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var azureADConfig = builder.Configuration.GetSection("AzureAD");
 
 // Add an authentication scheme
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(azureADConfig);
+//builder.Services.AddMicrosoftIdentityWebApiAuthentication(builder.Configuration, "AzureAD");
 
 #region "Logging Configurations"
 var logsPath = builder.Configuration["LogsPath"] ?? "../../../logs";
@@ -58,28 +57,35 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHttpContextAccessor();
 
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(options =>
+    {
+        builder.Configuration.Bind("AzureAD", options);
+        options.TokenValidationParameters.ValidAudience = azureADConfig["Audience"];
+        options.TokenValidationParameters.NameClaimType = "name";
+    },
+    options => { builder.Configuration.Bind("AzureAD", options); });
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1",
     new() { Title = "Products Catalog API", Version = "v1" });
 
-    // Build authority and scopes (support either Azure AD or Azure AD B2C via Authority config)
-    var authority = azureADConfig["Authority"];
-    if (string.IsNullOrEmpty(authority))
-    {
-        var tenantId = azureADConfig["TenantId"];
-        authority = $"https://login.microsoftonline.com/{tenantId}";
-    }
+    var baseUrl = $"{azureADConfig["Instance"]}{azureADConfig["Domain"]}/oauth2/v2.0";
 
+    // Build authority and scopes (support either Azure AD or Azure AD B2C via Authority config)
+    //var authority = azureADConfig["Authority"];
     // Read API scope and SPA client id (SPA is used by Swagger UI)
-    var apiScope = azureADConfig["ApiScope"] ?? $"api://{azureADConfig["ClientId"]}/access_as_user";
-    var swaggerClientId = azureADConfig["SwaggerClientId"] ?? azureADConfig["ClientId"];
+    var apiScope = azureADConfig["ApiScope"] ?? String.Empty;
+    //var swaggerClientId = azureADConfig["SwaggerClientId"] ?? String.Empty;
 
     var scopesDict = new Dictionary<string, string>
     {
         { apiScope, "Access the API as signed-in user" }
     };
-
+    // string authenticationFlow = azureADConfig["AuthenticationFlow"] ?? String.Empty;
 
     // Add OAuth2 / OpenID Connect security definition (Authorization Code flow)
     c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
@@ -89,8 +95,8 @@ builder.Services.AddSwaggerGen(c =>
         {
             AuthorizationCode = new OpenApiOAuthFlow
             {
-                AuthorizationUrl = new Uri($"{authority}/oauth2/v2.0/authorize"),
-                TokenUrl = new Uri($"{authority}/oauth2/v2.0/token"),
+                AuthorizationUrl = new Uri($"{baseUrl}/authorize?p={azureADConfig["UserFlow"]}"),
+                TokenUrl = new Uri($"{baseUrl}/token?p={azureADConfig["UserFlow"]}"),
                 Scopes = scopesDict
             }
         }
@@ -182,39 +188,6 @@ builder.Services.AddScoped<IUpdateProductCategoryRequestValidator, UpdateProduct
 builder.Services.AddScoped<IAddProductRequestValidator, AddProductRequestValidator>();
 builder.Services.AddScoped<IUpdateProductRequestValidator, UpdateProductRequestValidator>();
 
-
-#region "For enriched validation of JWT token"
-// Ensure JwtBearer options explicitly match authority/audience and log failures
-builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-{
-    var authority = azureADConfig["Authority"];
-    if (!string.IsNullOrEmpty(authority))
-    {
-        options.Authority = authority;
-    }
-    var apiAudience = azureADConfig["ClientId"];
-    if (!string.IsNullOrEmpty(apiAudience))
-    {
-        options.Audience = apiAudience;
-    }
-
-    options.Events = new JwtBearerEvents
-    {
-        OnAuthenticationFailed = ctx =>
-        {
-            Log.Logger.Error(ctx.Exception, "JWT validation failed: {Message}", ctx.Exception.Message);
-            return Task.CompletedTask;
-        },
-        OnTokenValidated = ctx =>
-        {
-            Log.Logger.Information("Token validated for {sub}", ctx.Principal?.FindFirst("sub")?.Value);
-            return Task.CompletedTask;
-        }
-    };
-});
-#endregion
-
-
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
@@ -227,6 +200,7 @@ var app = builder.Build();
         var swaggerClientId = builder.Configuration["AzureAD:SwaggerClientId"] ?? builder.Configuration["AzureAD:ClientId"];
         c.OAuthClientId(swaggerClientId);
         c.OAuthUsePkce(); // Recommended for public clients like Swagger UI
+        c.OAuthScopes(builder.Configuration["AzureAD:ApiScope"]);
         c.OAuthScopeSeparator(" ");
         c.OAuthAdditionalQueryStringParams(new Dictionary<string, string> { { "prompt", "consent" } }); // Forces consent
     });
@@ -254,6 +228,7 @@ app.UseSerilogRequestLogging(options =>
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

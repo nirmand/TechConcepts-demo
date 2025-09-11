@@ -1,0 +1,475 @@
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "azurerm"
+      version = "4.40.0"
+    }
+  }
+}
+provider "azurerm" {
+  features {}
+}
+resource "azurerm_resource_group" "res-0" {
+  location   = "swedencentral"
+  managed_by = ""
+  name       = "TechConcepts-rg"
+  tags       = {}
+}
+resource "azurerm_private_dns_zone" "res-2" {
+  name                = "privatelink.database.windows.net"
+  resource_group_name = azurerm_resource_group.res-0.name
+  tags                = {}
+  soa_record {
+    email        = "azureprivatedns-host.microsoft.com"
+    expire_time  = 2419200
+    minimum_ttl  = 10
+    refresh_time = 3600
+    retry_time   = 300
+    tags         = {}
+    ttl          = 3600
+  }
+}
+resource "azurerm_private_dns_zone_virtual_network_link" "res-3" {
+  name                  = "2nyxudovtfrnw"
+  private_dns_zone_name = "privatelink.database.windows.net"
+  registration_enabled  = false
+  resolution_policy     = "Default"
+  resource_group_name   = azurerm_resource_group.res-0.name
+  tags                  = {}
+  virtual_network_id    = azurerm_virtual_network.res-6.id
+  depends_on = [
+    azurerm_private_dns_zone.res-2,
+  ]
+}
+resource "azurerm_private_endpoint" "res-4" {
+  custom_network_interface_name = "techconcepts-endpoint-nic"
+  location                      = "swedencentral"
+  name                          = "techconcepts-endpoint"
+  resource_group_name           = azurerm_resource_group.res-0.name
+  subnet_id                     = azurerm_subnet.res-7.id
+  tags                          = {}
+  private_dns_zone_group {
+    name                 = "default"
+    private_dns_zone_ids = [azurerm_private_dns_zone.res-2.id]
+  }
+  private_service_connection {
+    is_manual_connection              = false
+    name                              = "techconcepts-endpoint"
+    private_connection_resource_alias = ""
+    private_connection_resource_id    = azurerm_mssql_server.res-10.id
+    request_message                   = ""
+    subresource_names                 = ["sqlServer"]
+  }
+}
+resource "azurerm_virtual_network" "res-6" {
+  address_space                  = ["10.0.0.0/16"]
+  bgp_community                  = ""
+  dns_servers                    = []
+  edge_zone                      = ""
+  flow_timeout_in_minutes        = 0
+  location                       = "swedencentral"
+  name                           = "productcatalog-vnet"
+  private_endpoint_vnet_policies = "Disabled"
+  resource_group_name            = azurerm_resource_group.res-0.name
+  subnet = [{
+    address_prefixes                              = ["10.0.0.0/24"]
+    default_outbound_access_enabled               = false
+    delegation                                    = []
+    id                                            = "/subscriptions/b97a9d60-ce8d-4626-aa99-1788170797d4/resourceGroups/TechConcepts-rg/providers/Microsoft.Network/virtualNetworks/productcatalog-vnet/subnets/default"
+    name                                          = "default"
+    private_endpoint_network_policies             = "Disabled"
+    private_link_service_network_policies_enabled = true
+    route_table_id                                = ""
+    security_group                                = ""
+    service_endpoint_policy_ids                   = []
+    service_endpoints                             = []
+    }, {
+    address_prefixes                = ["10.0.1.0/24"]
+    default_outbound_access_enabled = false
+    delegation = [{
+      name = "Microsoft.Web/serverFarms"
+      service_delegation = [{
+        actions = ["Microsoft.Network/virtualNetworks/subnets/action"]
+        name    = "Microsoft.Web/serverFarms"
+      }]
+    }]
+    id                                            = "/subscriptions/b97a9d60-ce8d-4626-aa99-1788170797d4/resourceGroups/TechConcepts-rg/providers/Microsoft.Network/virtualNetworks/productcatalog-vnet/subnets/ProductCatalog-subnet"
+    name                                          = "ProductCatalog-subnet"
+    private_endpoint_network_policies             = "Disabled"
+    private_link_service_network_policies_enabled = true
+    route_table_id                                = ""
+    security_group                                = ""
+    service_endpoint_policy_ids                   = []
+    service_endpoints                             = []
+    }, {
+    address_prefixes                              = ["10.0.2.0/24"]
+    default_outbound_access_enabled               = false
+    delegation                                    = []
+    id                                            = "/subscriptions/b97a9d60-ce8d-4626-aa99-1788170797d4/resourceGroups/TechConcepts-rg/providers/Microsoft.Network/virtualNetworks/productcatalog-vnet/subnets/PrivateEndpoint-subnet"
+    name                                          = "PrivateEndpoint-subnet"
+    private_endpoint_network_policies             = "Disabled"
+    private_link_service_network_policies_enabled = true
+    route_table_id                                = ""
+    security_group                                = ""
+    service_endpoint_policy_ids                   = []
+    service_endpoints                             = []
+  }]
+  tags = {}
+}
+resource "azurerm_subnet" "res-7" {
+  address_prefixes                              = ["10.0.2.0/24"]
+  default_outbound_access_enabled               = true
+  name                                          = "PrivateEndpoint-subnet"
+  private_endpoint_network_policies             = "Disabled"
+  private_link_service_network_policies_enabled = true
+  resource_group_name                           = azurerm_resource_group.res-0.name
+  service_endpoint_policy_ids                   = []
+  service_endpoints                             = []
+  virtual_network_name                          = "productcatalog-vnet"
+  depends_on = [
+    azurerm_virtual_network.res-6,
+  ]
+}
+resource "azurerm_subnet" "res-8" {
+  address_prefixes                              = ["10.0.1.0/24"]
+  default_outbound_access_enabled               = true
+  name                                          = "ProductCatalog-subnet"
+  private_endpoint_network_policies             = "Disabled"
+  private_link_service_network_policies_enabled = true
+  resource_group_name                           = azurerm_resource_group.res-0.name
+  service_endpoint_policy_ids                   = []
+  service_endpoints                             = []
+  virtual_network_name                          = "productcatalog-vnet"
+  delegation {
+    name = "Microsoft.Web/serverFarms"
+    service_delegation {
+      actions = ["Microsoft.Network/virtualNetworks/subnets/action"]
+      name    = "Microsoft.Web/serverFarms"
+    }
+  }
+  depends_on = [
+    azurerm_virtual_network.res-6,
+  ]
+}
+resource "azurerm_subnet" "res-9" {
+  address_prefixes                              = ["10.0.0.0/24"]
+  default_outbound_access_enabled               = true
+  name                                          = "default"
+  private_endpoint_network_policies             = "Disabled"
+  private_link_service_network_policies_enabled = true
+  resource_group_name                           = azurerm_resource_group.res-0.name
+  service_endpoint_policy_ids                   = []
+  service_endpoints                             = []
+  virtual_network_name                          = "productcatalog-vnet"
+  depends_on = [
+    azurerm_virtual_network.res-6,
+  ]
+}
+resource "azurerm_mssql_server" "res-10" {
+  administrator_login                          = "CloudSA211d6242"
+  administrator_login_password                 = "" # Masked sensitive attribute
+  administrator_login_password_wo              = "" # Masked sensitive attribute
+  administrator_login_password_wo_version      = 0
+  connection_policy                            = "Default"
+  express_vulnerability_assessment_enabled     = false
+  location                                     = "swedencentral"
+  minimum_tls_version                          = "1.2"
+  name                                         = "techconcepts"
+  outbound_network_restriction_enabled         = false
+  primary_user_assigned_identity_id            = ""
+  public_network_access_enabled                = true
+  resource_group_name                          = azurerm_resource_group.res-0.name
+  tags                                         = {}
+  transparent_data_encryption_key_vault_key_id = ""
+  version                                      = "12.0"
+  azuread_administrator {
+    azuread_authentication_only = true
+    login_username              = "nirman.doshi789_hotmail.com#EXT#@nirmandoshi789hotmail.onmicrosoft.com"
+    object_id                   = "d98bfe62-5581-4435-8be1-edf4a1f3125f"
+    tenant_id                   = "1ad5c5bb-af00-464e-875c-903d1cb25ba4"
+  }
+}
+resource "azurerm_mssql_database_extended_auditing_policy" "res-25" {
+  database_id                             = "/subscriptions/b97a9d60-ce8d-4626-aa99-1788170797d4/resourceGroups/TechConcepts-rg/providers/Microsoft.Sql/servers/techconcepts/databases/master"
+  enabled                                 = false
+  log_monitoring_enabled                  = false
+  retention_in_days                       = 0
+  storage_account_access_key              = "" # Masked sensitive attribute
+  storage_account_access_key_is_secondary = false
+  storage_endpoint                        = ""
+}
+resource "azurerm_mssql_database" "res-31" {
+  auto_pause_delay_in_minutes                                = 60
+  collation                                                  = "SQL_Latin1_General_CP1_CI_AS"
+  create_mode                                                = "Default"
+  elastic_pool_id                                            = ""
+  enclave_type                                               = ""
+  geo_backup_enabled                                         = true
+  ledger_enabled                                             = false
+  license_type                                               = ""
+  maintenance_configuration_name                             = "SQL_Default"
+  max_size_gb                                                = 32
+  min_capacity                                               = 0.5
+  name                                                       = "products-db"
+  read_replica_count                                         = 0
+  read_scale                                                 = false
+  secondary_type                                             = ""
+  server_id                                                  = azurerm_mssql_server.res-10.id
+  sku_name                                                   = "GP_S_Gen5_1"
+  storage_account_type                                       = "Local"
+  tags                                                       = {}
+  transparent_data_encryption_enabled                        = true
+  transparent_data_encryption_key_automatic_rotation_enabled = false
+  transparent_data_encryption_key_vault_key_id               = ""
+  zone_redundant                                             = false
+  long_term_retention_policy {
+    immutable_backups_enabled = false
+    monthly_retention         = "PT0S"
+    week_of_year              = 1
+    weekly_retention          = "PT0S"
+    yearly_retention          = "PT0S"
+  }
+  short_term_retention_policy {
+    backup_interval_in_hours = 12
+    retention_days           = 7
+  }
+  threat_detection_policy {
+    disabled_alerts            = []
+    email_account_admins       = "Disabled"
+    email_addresses            = []
+    retention_days             = 0
+    state                      = "Disabled"
+    storage_account_access_key = "" # Masked sensitive attribute
+    storage_endpoint           = ""
+  }
+}
+resource "azurerm_mssql_database_extended_auditing_policy" "res-37" {
+  database_id                             = azurerm_mssql_database.res-31.id
+  enabled                                 = false
+  log_monitoring_enabled                  = false
+  retention_in_days                       = 0
+  storage_account_access_key              = "" # Masked sensitive attribute
+  storage_account_access_key_is_secondary = false
+  storage_endpoint                        = ""
+}
+resource "azurerm_mssql_server_microsoft_support_auditing_policy" "res-43" {
+  blob_storage_endpoint           = ""
+  enabled                         = false
+  log_monitoring_enabled          = false
+  server_id                       = azurerm_mssql_server.res-10.id
+  storage_account_access_key      = "" # Masked sensitive attribute
+  storage_account_subscription_id = "" # Masked sensitive attribute
+}
+resource "azurerm_mssql_server_transparent_data_encryption" "res-44" {
+  auto_rotation_enabled = false
+  key_vault_key_id      = ""
+  managed_hsm_key_id    = ""
+  server_id             = azurerm_mssql_server.res-10.id
+}
+resource "azurerm_mssql_server_extended_auditing_policy" "res-45" {
+  audit_actions_and_groups                = []
+  enabled                                 = false
+  log_monitoring_enabled                  = false
+  predicate_expression                    = ""
+  retention_in_days                       = 0
+  server_id                               = azurerm_mssql_server.res-10.id
+  storage_account_access_key              = "" # Masked sensitive attribute
+  storage_account_access_key_is_secondary = false
+  storage_account_subscription_id         = "" # Masked sensitive attribute
+  storage_endpoint                        = ""
+}
+resource "azurerm_mssql_firewall_rule" "res-46" {
+  end_ip_address   = "172.172.158.2"
+  name             = "16936394327"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "172.172.158.2"
+}
+resource "azurerm_mssql_firewall_rule" "res-47" {
+  end_ip_address   = "172.208.86.181"
+  name             = "16936483397"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "172.208.86.181"
+}
+resource "azurerm_mssql_firewall_rule" "res-48" {
+  end_ip_address   = "145.132.100.177"
+  name             = "16936624534"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "145.132.100.177"
+}
+resource "azurerm_mssql_firewall_rule" "res-49" {
+  end_ip_address   = "135.119.239.48"
+  name             = "16936723638"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "135.119.239.48"
+}
+resource "azurerm_mssql_firewall_rule" "res-50" {
+  end_ip_address   = "104.209.11.209"
+  name             = "16937815331"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "104.209.11.209"
+}
+resource "azurerm_mssql_firewall_rule" "res-51" {
+  end_ip_address   = "123.201.15.232"
+  name             = "ClientIPAddress_2025-08-12_00-31-58"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "123.201.15.232"
+}
+resource "azurerm_mssql_firewall_rule" "res-52" {
+  end_ip_address   = "219.91.220.49"
+  name             = "ND_Laptop"
+  server_id        = azurerm_mssql_server.res-10.id
+  start_ip_address = "219.91.220.49"
+}
+resource "azurerm_mssql_server_security_alert_policy" "res-55" {
+  disabled_alerts            = []
+  email_account_admins       = false
+  email_addresses            = []
+  resource_group_name        = azurerm_resource_group.res-0.name
+  retention_days             = 0
+  server_name                = "techconcepts"
+  state                      = "Disabled"
+  storage_account_access_key = "" # Masked sensitive attribute
+  storage_endpoint           = ""
+  depends_on = [
+    azurerm_mssql_server.res-10,
+  ]
+}
+resource "azurerm_mssql_server_vulnerability_assessment" "res-57" {
+  server_security_alert_policy_id = azurerm_mssql_server_security_alert_policy.res-55.id
+  storage_account_access_key      = "" # Masked sensitive attribute
+  storage_container_path          = ""
+  storage_container_sas_key       = "" # Masked sensitive attribute
+  recurring_scans {
+    email_subscription_admins = true
+    emails                    = []
+    enabled                   = false
+  }
+}
+resource "azurerm_service_plan" "res-58" {
+  app_service_environment_id      = ""
+  location                        = "swedencentral"
+  maximum_elastic_worker_count    = 1
+  name                            = "ProductService-plan"
+  os_type                         = "Linux"
+  per_site_scaling_enabled        = false
+  premium_plan_auto_scale_enabled = false
+  resource_group_name             = azurerm_resource_group.res-0.name
+  sku_name                        = "B1"
+  tags                            = {}
+  worker_count                    = 1
+  zone_balancing_enabled          = false
+}
+resource "azurerm_linux_web_app" "res-59" {
+  app_settings                             = {}
+  client_affinity_enabled                  = false
+  client_certificate_enabled               = false
+  client_certificate_exclusion_paths       = ""
+  client_certificate_mode                  = "Required"
+  custom_domain_verification_id            = "" # Masked sensitive attribute
+  enabled                                  = true
+  ftp_publish_basic_authentication_enabled = false
+  https_only                               = true
+  key_vault_reference_identity_id          = "SystemAssigned"
+  location                                 = "swedencentral"
+  name                                     = "ProductCatalog-Service"
+  public_network_access_enabled            = true
+  resource_group_name                      = azurerm_resource_group.res-0.name
+  service_plan_id                          = azurerm_service_plan.res-58.id
+  site_credential                          = [] # Masked sensitive attribute
+  tags = {
+    "hidden-link: /app-insights-resource-id" = "/subscriptions/b97a9d60-ce8d-4626-aa99-1788170797d4/resourceGroups/TechConcepts-rg/providers/microsoft.insights/components/TechConcept-AppInsights"
+  }
+  virtual_network_backup_restore_enabled         = false
+  virtual_network_subnet_id                      = azurerm_subnet.res-8.id
+  vnet_image_pull_enabled                        = false
+  webdeploy_publish_basic_authentication_enabled = false
+  zip_deploy_file                                = ""
+  identity {
+    identity_ids = []
+    type         = "SystemAssigned"
+  }
+  site_config {
+    always_on                                     = false
+    api_definition_url                            = ""
+    api_management_api_id                         = ""
+    app_command_line                              = ""
+    container_registry_managed_identity_client_id = ""
+    container_registry_use_managed_identity       = false
+    default_documents                             = ["Default.htm", "Default.html", "Default.asp", "index.htm", "index.html", "iisstart.htm", "default.aspx", "index.php", "hostingstart.html"]
+    ftps_state                                    = "FtpsOnly"
+    health_check_eviction_time_in_min             = 0
+    health_check_path                             = ""
+    http2_enabled                                 = false
+    ip_restriction_default_action                 = ""
+    load_balancing_mode                           = "LeastRequests"
+    local_mysql_enabled                           = false
+    managed_pipeline_mode                         = "Integrated"
+    minimum_tls_version                           = "1.2"
+    remote_debugging_enabled                      = false
+    remote_debugging_version                      = ""
+    scm_ip_restriction_default_action             = ""
+    scm_minimum_tls_version                       = "1.2"
+    scm_use_main_ip_restriction                   = false
+    use_32_bit_worker                             = true
+    vnet_route_all_enabled                        = true
+    websockets_enabled                            = false
+    worker_count                                  = 1
+    application_stack {
+      docker_image_name        = ""
+      docker_registry_password = "" # Masked sensitive attribute
+      docker_registry_url      = ""
+      docker_registry_username = ""
+      dotnet_version           = "9.0"
+      go_version               = ""
+      java_server              = ""
+      java_server_version      = ""
+      java_version             = ""
+      node_version             = ""
+      php_version              = ""
+      python_version           = ""
+      ruby_version             = ""
+    }
+  }
+}
+resource "azurerm_app_service_custom_hostname_binding" "res-63" {
+  app_service_name    = "ProductCatalog-Service"
+  hostname            = "productcatalog-service.azurewebsites.net"
+  resource_group_name = azurerm_resource_group.res-0.name
+  ssl_state           = ""
+  thumbprint          = ""
+  depends_on = [
+    azurerm_linux_web_app.res-59,
+  ]
+}
+resource "azurerm_application_insights" "res-64" {
+  application_type                      = "web"
+  connection_string                     = "" # Masked sensitive attribute
+  daily_data_cap_in_gb                  = 100
+  daily_data_cap_notifications_disabled = false
+  disable_ip_masking                    = false
+  force_customer_storage_for_profiler   = false
+  instrumentation_key                   = "" # Masked sensitive attribute
+  internet_ingestion_enabled            = true
+  internet_query_enabled                = true
+  local_authentication_disabled         = false
+  location                              = "swedencentral"
+  name                                  = "TechConcept-AppInsights"
+  resource_group_name                   = azurerm_resource_group.res-0.name
+  retention_in_days                     = 90
+  sampling_percentage                   = 0
+  tags                                  = {}
+  workspace_id                          = "/subscriptions/b97a9d60-ce8d-4626-aa99-1788170797d4/resourceGroups/DefaultResourceGroup-SEC/providers/Microsoft.OperationalInsights/workspaces/DefaultWorkspace-b97a9d60-ce8d-4626-aa99-1788170797d4-SEC"
+}
+resource "azurerm_private_dns_a_record" "res-65" {
+  name                = "techconcepts"
+  records             = ["10.0.2.4"]
+  resource_group_name = "techconcepts-rg"
+  tags = {
+    creator = "created by private endpoint techconcepts-endpoint with resource guid efc52bf0-6190-446e-8dc8-c9b0518f6c9b"
+  }
+  ttl       = 10
+  zone_name = "privatelink.database.windows.net"
+  depends_on = [
+    azurerm_private_dns_zone.res-2,
+  ]
+}

@@ -1,0 +1,40 @@
+@startuml Architecture
+!define RECTANGLE class
+
+package "ProductCatalog.API" {
+    RECTANGLE "Controllers" as Controllers
+    RECTANGLE "GlobalExceptionMiddleware" as Middleware
+}
+
+package "ProductCatalog.Application" {
+    RECTANGLE "Commands/Queries" as UseCases
+    RECTANGLE "DTOs" as DTOs
+}
+
+package "ProductCatalog.Domain" {
+    RECTANGLE "Entities" as Entities
+    RECTANGLE "Domain Events" as DomainEvents
+    RECTANGLE "Business Logic" as DomainLogic
+}
+
+package "ProductCatalog.Infrastructure" {
+    RECTANGLE "Repositories" as Repos
+    RECTANGLE "Data Access" as DataAccess
+}
+
+package "SharedKernel" {
+    RECTANGLE "Common Utilities" as Utilities
+}
+
+' Define relationships
+Controllers --> UseCases : Invokes
+UseCases --> Entities : Uses / Manipulates
+UseCases --> DTOs : Maps to/from
+Repos ..> Entities : Persists
+DataAccess ..> Entities : Works with
+Middleware --> UseCases : Handles errors & logging
+Repos --> Utilities : Utilizes
+DataAccess --> Utilities : Utilizes
+Controllers --> Utilities : Uses shared functionality
+
+@enduml

@@ -1,0 +1,33 @@
+{
+    "name": "ASP.NET Core 9 API",
+    "build":
+    {
+        "dockerfile": "./Dockerfile",
+        "context": "."
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-dotnettools.csdevkit",
+                "qwtel.sqlite-viewer"
+            ],
+            "settings": {
+                "terminal.integrated.shell.linux": "/bin/bash"
+            }
+        }
+    },
+    "mounts": [
+        "source=${localWorkspaceFolder}/logs,target=/workspaces/{localWorkspaceFolderBasename}/logs,type=bind",
+        "source=${localWorkspaceFolder}/db,target=/workspaces/{localWorkspaceFolderBasename}/db,type=bind"
+    ],
+  "forwardPorts": [2000, 2001],
+  "portsAttributes": {
+    "2501": {
+      "protocol": "https"
+    }
+  },
+  "postCreateCommand": "dotnet restore && dotnet build",
+  "containerEnv": {
+    "ASPNETCORE_ENVIRONMENT": "Development"
+  }
+}

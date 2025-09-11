@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "ProductCatalog.API": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "applicationUrl": "http://localhost:2000;https://localhost:2001",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "AzureAD__ClientId": "c8487181-6b04-461e-8a0f-a87c4927edf9",
+        "AzureAD__TenantId": "648db68e-d845-426b-b9aa-d6b9eda85cf9",
+        "AzureAD__Scopes": "api://c8487181-6b04-461e-8a0f-a87c4927edf9/access_as_user"
+      }
+    }
+  }
+}

@@ -49,7 +49,6 @@ public class ProductCategoryRepository : BaseRepository<ProductCategory>, IProdu
     public override async Task<IEnumerable<ProductCategory>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await DbSet
-            .Include(s => s.Products)
             .ToListAsync(cancellationToken);
     }
 }

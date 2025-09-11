@@ -44,21 +44,16 @@ public class CreateProductCommandHandler : ICommandHandler<CreateProductCommand,
             _logger.LogOperationStart<Product>(logContext, "Creating product with name: {ProductName} for productCategory: {ProductCategoryId}", 
                 request.ProductName, request.ProductCategoryId);
 
-            // Check if productCategory exists
-            if (!await _productCategoryRepository.ExistsAsync(request.ProductCategoryId, cancellationToken))
+            var productCategory = await _productCategoryRepository.GetByIdAsync(request.ProductCategoryId, cancellationToken);
+            if (productCategory == null)
             {
                 throw new EntityNotFoundException(nameof(ProductCategory), request.ProductCategoryId);
             }
 
-            // Check for duplicate product name within the same productCategory
-            if (await _productRepository.ExistsByNameAndProductCategoryAsync(request.ProductName, request.ProductCategoryId, cancellationToken))
-            {
-                throw new DuplicateEntityException(nameof(Product), nameof(Product.ProductName), request.ProductName);
-            }
-
             // Create domain entity
-            var product = new Product(request.ProductName, request.ProductCategoryId);
+            var product = productCategory.AddProduct(request.ProductName);
             product.CreatedBy = request.CreatedBy;
+
             // Save to repository
             var createdProduct = await _productRepository.AddAsync(product, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

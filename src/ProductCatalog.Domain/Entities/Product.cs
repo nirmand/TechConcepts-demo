@@ -1,5 +1,4 @@
 using SharedKernel.Domain;
-using SharedKernel.Exceptions;
 using ProductCatalog.Domain.Events;
 using ProductCatalog.Domain.ValueObjects;
 
@@ -10,12 +9,11 @@ namespace ProductCatalog.Domain.Entities;
 /// </summary>
 public class Product : AuditableEntity
 {
-
     public ProductName ProductName { get; private set; } = ProductName.Create("Default");
     public int ProductCategoryId { get; private set; }
 
     // Navigation property
-    public ProductCategory? ProductCategory { get; private set; }
+    public ProductCategory ProductCategory { get; private set; } = null!;
 
     // Private constructor for EF Core
     private Product() { }

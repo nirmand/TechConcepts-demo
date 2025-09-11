@@ -31,18 +31,18 @@ public class ProductCategory : AuditableEntity
         AddDomainEvent(new ProductCategoryUpdatedEvent(Id, oldName, ProductCategoryName.Value));
     }
 
-    // public Product AddProduct(string productName)
-    // {
-    //     if (_products.Any(t => t.ProductName.Value.Equals(productName, StringComparison.OrdinalIgnoreCase)))
-    //     {
-    //         throw new DuplicateEntityException(nameof(Product), nameof(Product.ProductName), productName);
-    //     }
+    public Product AddProduct(string productName)
+    {
+        if (_products.Any(t => t.ProductName.Value.Equals(productName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DuplicateEntityException(nameof(Product), nameof(Product.ProductName), productName);
+        }
 
-    //     var product = new Product(productName, Id, CreatedBy);
-    //     _products.Add(product);
-    //     AddDomainEvent(new ProductAddedToProductCategoryEvent(Id, product.Id, productName));
-    //     return product;
-    // }
+        var product = new Product(productName, Id);
+        _products.Add(product);
+        AddDomainEvent(new ProductAddedToProductCategoryEvent(Id, product.Id, productName));
+        return product;
+    }
 
     public void RemoveProduct(int productId)
     {

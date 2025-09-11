@@ -1,6 +1,6 @@
 using AutoMapper;
 using SharedKernel.Application;
-using SharedKernel.Domain.Exceptions;
+using SharedKernel.Exceptions;
 using SharedKernel.Infrastructure.Logging;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;

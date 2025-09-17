@@ -3,7 +3,7 @@
     "build":
     {
         "dockerfile": "./Dockerfile",
-        "context": "."
+        "context": ".."
     },
     "customizations": {
         "vscode": {
@@ -22,11 +22,11 @@
     ],
   "forwardPorts": [2000, 2001],
   "portsAttributes": {
-    "2501": {
+    "2001": {
       "protocol": "https"
     }
   },
-  "postCreateCommand": "dotnet restore && dotnet build",
+  "postCreateCommand": "dotnet restore ./src/ProductCatalog.sln",
   "containerEnv": {
     "ASPNETCORE_ENVIRONMENT": "Development"
   }

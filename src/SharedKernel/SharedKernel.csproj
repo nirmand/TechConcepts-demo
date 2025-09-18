@@ -7,8 +7,8 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>SharedKernel</PackageId>
     <PackageVersion>1.0.0</PackageVersion>
-    <Authors>Wisgenix Team</Authors>
-    <Description>Shared kernel containing common interfaces, base classes, and cross-cutting concerns for Wisgenix application</Description>
+    <Authors>Doshi Technologies</Authors>
+    <Description>Shared kernel containing common interfaces, base classes, and cross-cutting concerns for application</Description>
   </PropertyGroup>
 
   <ItemGroup>

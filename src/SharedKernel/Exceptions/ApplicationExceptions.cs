@@ -3,7 +3,7 @@ namespace SharedKernel.Exceptions;
 /// <summary>
 /// Base exception for application-layer errors
 /// </summary>
-public abstract class ApplicationException : WisgenixException
+public abstract class ApplicationException : BaseException
 {
     protected ApplicationException(string errorCode, string message, params object[] parameters) 
         : base(errorCode, message, parameters)

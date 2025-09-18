@@ -3,7 +3,7 @@ namespace SharedKernel.Exceptions;
 /// <summary>
 /// Base exception for domain-related errors
 /// </summary>
-public abstract class DomainException : WisgenixException
+public abstract class DomainException : BaseException
 {
     protected DomainException(string errorCode, string message, params object[] parameters) 
         : base(errorCode, message, parameters)

@@ -3,7 +3,7 @@ namespace SharedKernel.Exceptions;
 /// <summary>
 /// Base exception for all Wisgenix application exceptions
 /// </summary>
-public abstract class WisgenixException : Exception
+public abstract class BaseException : Exception
 {
     /// <summary>
     /// Gets the error code for this exception
@@ -20,14 +20,14 @@ public abstract class WisgenixException : Exception
     /// </summary>
     public string? CorrelationId { get; set; }
 
-    protected WisgenixException(string errorCode, string message, params object[] parameters) 
+    protected BaseException(string errorCode, string message, params object[] parameters) 
         : base(message)
     {
         ErrorCode = errorCode;
         Parameters = parameters;
     }
 
-    protected WisgenixException(string errorCode, string message, Exception innerException, params object[] parameters) 
+    protected BaseException(string errorCode, string message, Exception innerException, params object[] parameters) 
         : base(message, innerException)
     {
         ErrorCode = errorCode;

@@ -82,9 +82,9 @@ public class ErrorResponse
     }
 
     /// <summary>
-    /// Creates an error response from a WisgenixException
+    /// Creates an error response from a BaseException
     /// </summary>
-    public static ErrorResponse FromException(SharedKernel.Exceptions.WisgenixException exception, string correlationId, string? traceId = null)
+    public static ErrorResponse FromException(SharedKernel.Exceptions.BaseException exception, string correlationId, string? traceId = null)
     {
         var response = new ErrorResponse
         {

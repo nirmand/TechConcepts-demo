@@ -3,7 +3,7 @@ namespace SharedKernel.Exceptions;
 /// <summary>
 /// Base exception for infrastructure-layer errors
 /// </summary>
-public abstract class InfrastructureException : WisgenixException
+public abstract class InfrastructureException : BaseException
 {
     protected InfrastructureException(string errorCode, string message, params object[] parameters) 
         : base(errorCode, message, parameters)

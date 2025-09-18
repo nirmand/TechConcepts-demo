@@ -68,7 +68,7 @@ public class GlobalExceptionMiddleware
     {
         return exception switch
         {
-            WisgenixException wisgenixException => ErrorResponse.FromException(wisgenixException, correlationId, traceId),
+            BaseException baseException => ErrorResponse.FromException(baseException, correlationId, traceId),
             
             FluentValidation.ValidationException fluentValidationException => ErrorResponse.CreateValidationError(
                 fluentValidationException.Errors

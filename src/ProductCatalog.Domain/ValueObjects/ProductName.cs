@@ -1,4 +1,5 @@
 using SharedKernel.Exceptions;
+using SharedKernel.Application;
 
 namespace ProductCatalog.Domain.ValueObjects;
 
@@ -61,22 +62,20 @@ public class ProductName : ValueObject
     }
 
     /// <summary>
-    /// Tries to create a ProductName without throwing exceptions
+    /// Tries to create a ProductName using the Result pattern
     /// </summary>
     /// <param name="value">The product name value</param>
-    /// <param name="productName">The created ProductName if successful</param>
-    /// <returns>True if creation was successful, false otherwise</returns>
-    public static bool TryCreate(string value, out ProductName? productName)
+    /// <returns>Result containing ProductName if successful, or error message if failed</returns>
+    public static Result<ProductName> TryCreate(string value)
     {
         try
         {
-            productName = Create(value);
-            return true;
+            var productName = Create(value);
+            return Result<ProductName>.Success(productName);
         }
-        catch (DomainValidationException)
+        catch (DomainValidationException ex)
         {
-            productName = null;
-            return false;
+            return Result<ProductName>.Failure(ex.Message);
         }
     }
 

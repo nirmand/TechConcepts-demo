@@ -70,34 +70,30 @@ public class GlobalExceptionMiddleware
         {
             WisgenixException wisgenixException => ErrorResponse.FromException(wisgenixException, correlationId, traceId),
             
-            // Handle FluentValidation exceptions
             FluentValidation.ValidationException fluentValidationException => ErrorResponse.CreateValidationError(
                 fluentValidationException.Errors
                     .GroupBy(e => e.PropertyName)
                     .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray()),
                 correlationId),
             
-            // Handle other common exceptions (order matters - more specific first)
-            ArgumentNullException argumentNullException => ErrorResponse.Create(
-                "INVALID_ARGUMENT",
-                $"Required parameter '{argumentNullException.ParamName}' is null",
-                correlationId),
-
-            ArgumentException argumentException => ErrorResponse.Create(
-                "INVALID_ARGUMENT",
-                argumentException.Message,
-                correlationId),
-            
-            InvalidOperationException invalidOperationException => ErrorResponse.Create(
-                "INVALID_OPERATION", 
-                invalidOperationException.Message, 
-                correlationId),
-            
-            // Default case for unhandled exceptions
             _ => ErrorResponse.Create(
-                "INTERNAL_SERVER_ERROR", 
-                _environment.IsDevelopment() ? exception.Message : "An unexpected error occurred", 
+                GetErrorType(exception),
+                _environment.IsDevelopment() ? exception.Message : "An error occurred", 
                 correlationId)
+        };
+    }
+
+    private static string GetErrorType(Exception exception)
+    {
+        return exception switch
+        {
+            DomainValidationException => "VALIDATION_ERROR",
+            BusinessRuleViolationException => "BUSINESS_RULE_VIOLATION",
+            EntityNotFoundException => "NOT_FOUND",
+            DuplicateEntityException => "DUPLICATE_ENTITY",
+            ArgumentNullException => "INVALID_ARGUMENT",
+            ArgumentException => "INVALID_ARGUMENT",
+            _ => "INTERNAL_ERROR"
         };
     }
 
@@ -110,16 +106,9 @@ public class GlobalExceptionMiddleware
             EntityNotFoundException => HttpStatusCode.NotFound,
             DuplicateEntityException => HttpStatusCode.Conflict,
             ValidationException => HttpStatusCode.BadRequest,
-            UnauthorizedException => HttpStatusCode.Unauthorized,
-            ForbiddenException => HttpStatusCode.Forbidden,
-            ConflictException => HttpStatusCode.Conflict,
-            ExternalServiceException => HttpStatusCode.BadGateway,
-            DatabaseException => HttpStatusCode.InternalServerError,
-            ConfigurationException => HttpStatusCode.InternalServerError,
             FluentValidation.ValidationException => HttpStatusCode.BadRequest,
             ArgumentNullException => HttpStatusCode.BadRequest,
             ArgumentException => HttpStatusCode.BadRequest,
-            InvalidOperationException => HttpStatusCode.BadRequest,
             _ => HttpStatusCode.InternalServerError
         };
     }

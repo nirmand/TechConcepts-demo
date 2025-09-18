@@ -9,10 +9,14 @@ using ProductCatalog.Application.Validators;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.Handlers;
 using ProductCatalog.API.Middleware;
+using ProductCatalog.Domain.Services;
+using ProductCatalog.Infrastructure.Services;
 using Serilog;
 using SharedKernel.Application;
+using SharedKernel.Application.Behaviors;
 using SharedKernel.Infrastructure.Logging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using MediatR;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -172,12 +176,18 @@ builder.Services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<
 builder.Services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 
+// Add domain services
+builder.Services.AddScoped<IProductCatalogDomainService, ProductCatalogDomainService>();
+
 // Add MediatR
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(typeof(CreateProductCategoryCommand).Assembly);
     cfg.RegisterServicesFromAssembly(typeof(CreateProductCategoryCommandHandler).Assembly);
 });
+
+// Add validation behavior
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
 // Add AutoMapper
 builder.Services.AddAutoMapper(typeof(ContentMappingProfile));

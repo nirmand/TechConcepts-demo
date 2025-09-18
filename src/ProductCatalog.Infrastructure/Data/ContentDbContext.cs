@@ -3,6 +3,7 @@ using SharedKernel.Application;
 using SharedKernel.Domain;
 using ProductCatalog.Domain.Entities;
 using ProductCatalog.Infrastructure.Data.Configurations;
+using MediatR;
 
 namespace ProductCatalog.Infrastructure.Data;
 
@@ -13,9 +14,11 @@ public class ContentDbContext : DbContext, IUnitOfWork
 {
     public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<Product> Products { get; set; }
+    private readonly IMediator _mediator;
 
-    public ContentDbContext(DbContextOptions<ContentDbContext> options) : base(options)
+    public ContentDbContext(DbContextOptions<ContentDbContext> options, IMediator mediator) : base(options)
     {
+        _mediator = mediator;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -81,11 +84,10 @@ public class ContentDbContext : DbContext, IUnitOfWork
 
         var result = await base.SaveChangesAsync(cancellationToken);
 
-        // TODO: Publish domain events using MediatR if needed
-        // foreach (var domainEvent in domainEvents)
-        // {
-        //     await _mediator.Publish(domainEvent, cancellationToken);
-        // }
+        foreach (var domainEvent in domainEvents)
+        {
+            await _mediator.Publish(domainEvent, cancellationToken);
+        }
 
         return result;
     }

@@ -31,4 +31,10 @@ public class Product : AuditableEntity
         ProductName = ProductName.Create(productName);
         AddDomainEvent(new ProductUpdatedEvent(Id, oldName, ProductName.Value));
     }
+
+    public void UpdateProductCategory(int productCategoryId)
+    {
+        ProductCategoryId = productCategoryId;
+        AddDomainEvent(new ProductUpdatedEvent(Id, ProductName.Value, ProductName.Value));
+    }
 }

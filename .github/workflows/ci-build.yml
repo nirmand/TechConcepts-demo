@@ -1,0 +1,46 @@
+name: Continuous Integration (CI) build
+
+env: #Variables
+  ASPNETCORE_ENVIRONMENT: "Development"
+  DOTNET_VERSION: '9.x'
+  SOLUTION_PATH: "./src/ProductCatalog.sln"
+  
+on: #Build Triggers
+  workflow_dispatch:
+
+jobs:
+  build:  
+    runs-on: ubuntu-latest
+    environment: Production
+
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Set up dependency caching for faster builds
+        uses: actions/cache@v3
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Cache .NET SDK and build outputs
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.dotnet
+            **/obj
+          key: ${{ runner.os }}-dotnet-obj-${{ hashFiles('**/*.csproj', '**/global.json') }}
+          restore-keys: |
+            ${{ runner.os }}-dotnet-
+
+      - name: Build .NET Solution
+        run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release
+        
+      - name: Run Tests
+        run: dotnet test ${{ env.SOLUTION_PATH }} --filter Category!=Ignore --configuration Release --no-restore --no-build --verbosity normal

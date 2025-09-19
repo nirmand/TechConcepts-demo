@@ -69,7 +69,7 @@ jobs:
             /k:"tech-concepts" \
             /o:"nirmand" \
             /d:sonar.host.url="https://sonarcloud.io" \
-            /d:sonar.login="${SONAR_TOKEN}" \
+            /d:sonar.token="${SONAR_TOKEN}" \
             /d:sonar.inclusions="**/*.cs,**/*.ts,**/*.tsx" \
             /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,**/*.json" \
             /d:sonar.cs.opencover.reportsPaths="**/TestResults/coverage.opencover.xml" \
@@ -97,4 +97,4 @@ jobs:
           fi
 
           # end analysis
-          "$RUNNER_TEMP/sonarscanner/dotnet-sonarscanner" end /d:sonar.login="${SONAR_TOKEN}"
+          "$RUNNER_TEMP/sonarscanner/dotnet-sonarscanner" end /d:sonar.token="${SONAR_TOKEN}"

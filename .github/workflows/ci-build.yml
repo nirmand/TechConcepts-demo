@@ -9,6 +9,8 @@ on: #Build Triggers
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
 
 jobs:
   build:  

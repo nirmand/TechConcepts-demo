@@ -20,7 +20,6 @@ public class ProductsController : ControllerBase
     private readonly IMediator _mediator;
     private readonly IAddProductRequestValidator _addProductValidator;
     private readonly IUpdateProductRequestValidator _updateProductValidator;
-
     private readonly string _userId = String.Empty;
 
     public ProductsController(
@@ -80,13 +79,14 @@ public class ProductsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<GetProductResponse>> CreateProduct([FromBody] AddProductRequest request)
     {
-        // Validate request
+        // Validate API contract (required fields, basic format)
         var validationResult = await _addProductValidator.ValidateAsync(request);
         if (!validationResult.IsValid)
         {
             return BadRequest(validationResult.Errors);
         }
 
+        // Domain validation will be handled by command handler and entities
         var command = new CreateProductCommand(request.ProductName, request.ProductCategoryId, _userId);
         var result = await _mediator.Send(command);
         
@@ -99,13 +99,14 @@ public class ProductsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<GetProductResponse>> UpdateProduct(int id, [FromBody] UpdateProductRequest request)
     {
-        // Validate request
+        // Validate API contract (required fields, basic format)
         var validationResult = await _updateProductValidator.ValidateAsync(request);
         if (!validationResult.IsValid)
         {
             return BadRequest(validationResult.Errors);
         }
 
+        // Domain validation will be handled by command handler and entities
         var command = new UpdateProductCommand(id, request.ProductName, request.ProductCategoryId, _userId);
         var result = await _mediator.Send(command);
         

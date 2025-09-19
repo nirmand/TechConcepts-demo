@@ -1,6 +1,5 @@
 using FluentValidation;
 using ProductCatalog.Application.DTOs;
-using ProductCatalog.Domain.ValueObjects;
 
 namespace ProductCatalog.Application.Validators;
 
@@ -19,29 +18,17 @@ public interface IUpdateProductCategoryRequestValidator : IValidator<UpdateProdu
 }
 
 /// <summary>
-/// FluentValidation implementation for AddProductCategoryRequest
+/// FluentValidation implementation for AddProductCategoryRequest to validate DTO-specific concerns
 /// </summary>
 public class AddProductCategoryRequestValidator : AbstractValidator<AddProductCategoryRequest>, IAddProductCategoryRequestValidator
 {
     public AddProductCategoryRequestValidator()
     {
+        // Only validate that required fields are provided for the API contract
+        // Domain validation will be handled by value objects and entities
         RuleFor(x => x.ProductCategoryName)
-            .Must(name => !string.IsNullOrWhiteSpace(name))
-            .WithMessage("ProductCategory name is required")
-            .Must(name => name == null || name.Length <= ProductCategoryName.MaxLength)
-            .WithMessage($"ProductCategory name must not exceed {ProductCategoryName.MaxLength} characters")
-            .Must(BeValidProductCategoryName)
-            .WithMessage("ProductCategory name contains invalid characters");
-    }
-
-    private static bool BeValidProductCategoryName(string productCategoryName)
-    {
-        if (string.IsNullOrWhiteSpace(productCategoryName))
-            return true; // Let other rules handle null/empty
-
-        // Only check for invalid characters
-        char[] invalidChars = { '>', '<', '&', '"', '\'' };
-        return !productCategoryName.Any(c => invalidChars.Contains(c));
+            .NotEmpty()
+            .WithMessage("ProductCategory name is required");
     }
 
     async Task<ValidationResult> IValidator<AddProductCategoryRequest>.ValidateAsync(AddProductCategoryRequest instance, CancellationToken cancellationToken)
@@ -53,32 +40,18 @@ public class AddProductCategoryRequestValidator : AbstractValidator<AddProductCa
 }
 
 /// <summary>
-/// FluentValidation implementation for UpdateProductCategoryRequest
+/// FluentValidation implementation for UpdateProductCategoryRequest to validate DTO-specific concerns
 /// </summary>
 public class UpdateProductCategoryRequestValidator : AbstractValidator<UpdateProductCategoryRequest>, IUpdateProductCategoryRequestValidator
 {
     public UpdateProductCategoryRequestValidator()
     {
+        // Only validate that required fields are provided for the API contract
+        // Domain validation will be handled by value objects and entities
         RuleFor(x => x.ProductCategoryName)
-            .Must(name => !string.IsNullOrWhiteSpace(name))
-            .WithMessage("ProductCategory name is required")
-            .Must(name => name == null || name.Length <= ProductCategoryName.MaxLength)
-            .WithMessage($"ProductCategory name must not exceed {ProductCategoryName.MaxLength} characters")
-            .Must(BeValidProductCategoryName)
-            .WithMessage("ProductCategory name contains invalid characters");
+            .NotEmpty()
+            .WithMessage("ProductCategory name is required");
     }
-
-    private static bool BeValidProductCategoryName(string productCategoryName)
-    {
-        if (string.IsNullOrWhiteSpace(productCategoryName))
-            return true; // Let other rules handle null/empty
-
-        // Only check for invalid characters
-        char[] invalidChars = { '>', '<', '&', '"', '\'' };
-        return !productCategoryName.Any(c => invalidChars.Contains(c));
-    }
-
-
 
     async Task<ValidationResult> IValidator<UpdateProductCategoryRequest>.ValidateAsync(UpdateProductCategoryRequest instance, CancellationToken cancellationToken)
     {

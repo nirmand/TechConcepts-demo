@@ -7,11 +7,13 @@ env: #Variables
   
 on: #Build Triggers
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:  
     runs-on: ubuntu-latest
-    environment: Production
+    environment: Development
 
     steps:
       - uses: actions/checkout@v4
@@ -41,41 +43,49 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-dotnet-
 
-      - name: Build .NET Solution
-        run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release
-        
-      - name: Run Tests
-        run: dotnet test ${{ env.SOLUTION_PATH }} --filter Category!=Ignore --configuration Release --no-restore --no-build --verbosity normal
+      - name: Set up Node.js (for TS/TSX analysis)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
 
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v5
+      - name: Checkout & prepare frontend deps (optional)
+        working-directory: src/mystore-ui   # adjust if your React app folder differs
+        run: |
+          if [ -f package-lock.json ] || [ -f yarn.lock ]; then
+            npm ci
+          fi
+
+      - name: SonarQube Scan (dotnet-sonarscanner begin/build/test/end)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sonarscanner"
+          dotnet tool install --tool-path "$RUNNER_TEMP/sonarscanner" dotnet-sonarscanner
 
-      - name: Cache SonarQube Cloud packages
-        uses: actions/cache@v4
-        with:
-          path: ~\sonar\cache
-          key: ${{ runner.os }}-sonar
-          restore-keys: ${{ runner.os }}-sonar
-      - name: Cache SonarQube Cloud scanner
-        id: cache-sonar-scanner
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}\scanner
-          key: ${{ runner.os }}-sonar-scanner
-          restore-keys: ${{ runner.os }}-sonar-scanner
-      - name: Install SonarQube Cloud scanner
-        if: steps.cache-sonar-scanner.outputs.cache-hit != 'true'
-        shell: powershell
-        run: |
-          New-Item -Path ${{ runner.temp }}\scanner -ItemType Directory
-          dotnet tool update dotnet-sonarscanner --tool-path ${{ runner.temp }}\scanner
-      - name: Build and analyze
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        shell: powershell
-        run: |
-          ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"tech-concepts" /o:"nirmand" /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
-          dotnet build
-          ${{ runner.temp }}\scanner\dotnet-sonarscanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+          "$RUNNER_TEMP/sonarscanner/dotnet-sonarscanner" begin \
+            /k:"tech-concepts" \
+            /o:"nirmand" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.login="${SONAR_TOKEN}" \
+            /d:sonar.inclusions="**/*.cs,**/*.ts,**/*.tsx" \
+            /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,**/*.json"
+
+          # build .NET projects (required for C# analysis)
+          dotnet build ${{ env.SOLUTION_PATH }} --configuration Release
+
+          # run .NET tests and produce coverage (XPlat) -> convert to opencover if needed
+          dotnet test src --configuration Release --no-restore --verbosity normal /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:CoverletOutput=TestResults/coverage.opencover.xml
+
+          # run frontend tests (if you collect JS/TS coverage)
+          if [ -d src/mystore-ui ]; then
+            pushd src/mystore-ui
+            # adjust command if you're using jest or other runner that emits lcov
+            npm test -- --coverage --coverageDirectory=coverage || true
+            popd
+          fi
+
+          # pass coverage report paths to sonar (adjust paths as produced by your test runners)
+          "$RUNNER_TEMP/sonarscanner/dotnet-sonarscanner" end /d:sonar.login="${SONAR_TOKEN}" \
+            /d:sonar.cs.opencover.reportsPaths="**/TestResults/coverage.opencover.xml" \
+            /d:sonar.javascript.lcov.reportPaths="src/mystore-ui/coverage/lcov.info"

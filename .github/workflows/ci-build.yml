@@ -70,22 +70,29 @@ jobs:
             /d:sonar.login="${SONAR_TOKEN}" \
             /d:sonar.inclusions="**/*.cs,**/*.ts,**/*.tsx" \
             /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,**/*.json"
+            /d:sonar.cs.opencover.reportsPaths="**/TestResults/coverage.opencover.xml" \
+            /d:sonar.javascript.lcov.reportPaths="src/mystore-ui/coverage/lcov.info"
 
           # build .NET projects (required for C# analysis)
           dotnet build ${{ env.SOLUTION_PATH }} --configuration Release
 
-          # run .NET tests and produce coverage (XPlat) -> convert to opencover if needed
-          dotnet test src --configuration Release --no-restore --verbosity normal /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:CoverletOutput=TestResults/coverage.opencover.xml
-
-          # run frontend tests (if you collect JS/TS coverage)
-          if [ -d src/mystore-ui ]; then
-            pushd src/mystore-ui
-            # adjust command if you're using jest or other runner that emits lcov
-            npm test -- --coverage --coverageDirectory=coverage || true
-            popd
+          # run .NET tests only if test projects exist (keeps CI green for now)
+          shopt -s globstar
+          if compgen -G "src/**/*Tests*.csproj" > /dev/null; then
+            dotnet test src --configuration Release --no-restore --verbosity normal /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:CoverletOutput=TestResults/coverage.opencover.xml
+          else
+            echo "No .NET test projects found; skipping dotnet test."
           fi
 
-          # pass coverage report paths to sonar (adjust paths as produced by your test runners)
-          "$RUNNER_TEMP/sonarscanner/dotnet-sonarscanner" end /d:sonar.login="${SONAR_TOKEN}" \
-            /d:sonar.cs.opencover.reportsPaths="**/TestResults/coverage.opencover.xml" \
-            /d:sonar.javascript.lcov.reportPaths="src/mystore-ui/coverage/lcov.info"
+          # run frontend tests if package.json exists and emit lcov (non-fatal if missing)
+          if [ -f src/mystore-ui/package.json ]; then
+            pushd src/mystore-ui
+            # use --if-present so npm won't fail the run if test script is absent
+            npm run test --if-present -- --coverage --coverageDirectory=coverage || true
+            popd
+          else
+            echo "No frontend package.json; skipping JS tests."
+          fi
+
+          # end analysis
+          "$RUNNER_TEMP/sonarscanner/dotnet-sonarscanner" end /d:sonar.login="${SONAR_TOKEN}"

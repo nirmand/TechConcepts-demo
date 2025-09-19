@@ -46,8 +46,14 @@ public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProduct
                 throw new DuplicateEntityException(nameof(ProductCategory), nameof(ProductCategory.ProductCategoryName), request.ProductCategoryName);
             }
 
-            // Create domain entity
-            var productCategory = new ProductCategory(request.ProductCategoryName);
+            // Create domain entity using Result pattern
+            var productCategoryResult = ProductCategory.TryCreate(request.ProductCategoryName);
+            if (productCategoryResult.IsFailure)
+            {
+                throw new DomainValidationException(productCategoryResult.Error);
+            }
+
+            var productCategory = productCategoryResult.Value!;
             productCategory.CreatedBy = request.CreatedBy;
             // Save to repository
             var createdProductCategory = await _productCategoryRepository.AddAsync(productCategory, cancellationToken);

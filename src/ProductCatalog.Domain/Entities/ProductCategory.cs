@@ -1,4 +1,5 @@
 using SharedKernel.Domain;
+using SharedKernel.Application;
 using SharedKernel.Exceptions;
 using ProductCatalog.Domain.Events;
 using ProductCatalog.Domain.ValueObjects;
@@ -18,6 +19,23 @@ public class ProductCategory : AuditableEntity
     // Private constructor for EF Core
     private ProductCategory() { }
 
+    /// <summary>
+    /// Creates a new ProductCategory using Result pattern for better error handling
+    /// </summary>
+    public static Result<ProductCategory> TryCreate(string productCategoryName)
+    {
+        var productCategoryNameResult = ProductCategoryName.TryCreate(productCategoryName);
+        if (productCategoryNameResult.IsFailure)
+        {
+            return Result<ProductCategory>.Failure(productCategoryNameResult.Error);
+        }
+
+        var productCategory = new ProductCategory();
+        productCategory.ProductCategoryName = productCategoryNameResult.Value!;
+        productCategory.AddDomainEvent(new ProductCategoryCreatedEvent(productCategory.Id, productCategory.ProductCategoryName.Value));
+        return Result<ProductCategory>.Success(productCategory);
+    }
+
     public ProductCategory(string productCategoryName)
     {
         ProductCategoryName = ProductCategoryName.Create(productCategoryName);
@@ -26,8 +44,14 @@ public class ProductCategory : AuditableEntity
 
     public void UpdateProductCategoryName(string productCategoryName)
     {
+        var productCategoryNameResult = ProductCategoryName.TryCreate(productCategoryName);
+        if (productCategoryNameResult.IsFailure)
+        {
+            throw new DomainValidationException(productCategoryNameResult.Error);
+        }
+
         var oldName = ProductCategoryName.Value;
-        ProductCategoryName = ProductCategoryName.Create(productCategoryName);
+        ProductCategoryName = productCategoryNameResult.Value!;
         AddDomainEvent(new ProductCategoryUpdatedEvent(Id, oldName, ProductCategoryName.Value));
     }
 
@@ -38,7 +62,13 @@ public class ProductCategory : AuditableEntity
             throw new DuplicateEntityException(nameof(Product), nameof(Product.ProductName), productName);
         }
 
-        var product = new Product(productName, Id);
+        var productResult = Product.TryCreate(productName, Id);
+        if (productResult.IsFailure)
+        {
+            throw new DomainValidationException(productResult.Error);
+        }
+
+        var product = productResult.Value!;
         _products.Add(product);
         AddDomainEvent(new ProductAddedToProductCategoryEvent(Id, product.Id, productName));
         return product;

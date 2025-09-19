@@ -1,4 +1,6 @@
 using SharedKernel.Domain;
+using SharedKernel.Application;
+using SharedKernel.Exceptions;
 using ProductCatalog.Domain.Events;
 using ProductCatalog.Domain.ValueObjects;
 
@@ -18,6 +20,24 @@ public class Product : AuditableEntity
     // Private constructor for EF Core
     private Product() { }
 
+    /// <summary>
+    /// Creates a new Product using Result pattern for better error handling
+    /// </summary>
+    public static Result<Product> TryCreate(string productName, int productCategoryId)
+    {
+        var productNameResult = ProductName.TryCreate(productName);
+        if (productNameResult.IsFailure)
+        {
+            return Result<Product>.Failure(productNameResult.Error);
+        }
+
+        var product = new Product();
+        product.ProductName = productNameResult.Value!;
+        product.ProductCategoryId = productCategoryId;
+        product.AddDomainEvent(new ProductCreatedEvent(product.Id, product.ProductName.Value, productCategoryId));
+        return Result<Product>.Success(product);
+    }
+
     public Product(string productName, int productCategoryId)
     {
         ProductName = ProductName.Create(productName);
@@ -27,8 +47,14 @@ public class Product : AuditableEntity
 
     public void UpdateProductName(string productName)
     {
+        var productNameResult = ProductName.TryCreate(productName);
+        if (productNameResult.IsFailure)
+        {
+            throw new DomainValidationException(productNameResult.Error);
+        }
+
         var oldName = ProductName.Value;
-        ProductName = ProductName.Create(productName);
+        ProductName = productNameResult.Value!;
         AddDomainEvent(new ProductUpdatedEvent(Id, oldName, ProductName.Value));
     }
 

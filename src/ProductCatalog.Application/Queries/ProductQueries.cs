@@ -17,7 +17,7 @@ public class GetAllProductsQuery : IQuery<GetProductsResponse>
 /// <summary>
 /// Query to get a product by ID
 /// </summary>
-public class GetProductByIdQuery : IQuery<GetProductResponse?>
+public class GetProductByIdQuery : IQuery<GetProductResponse>
 {
     public int Id { get; }
 

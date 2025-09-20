@@ -53,12 +53,6 @@ public class ProductCategoriesController : ControllerBase
     {
         var query = new GetProductCategoryByIdQuery(id, includeProducts);
         var result = await _sender.Send(query);
-        
-        if (result == null)
-        {
-            return NotFound($"ProductCategory with ID {id} not found");
-        }
-
         return Ok(result);
     }
 

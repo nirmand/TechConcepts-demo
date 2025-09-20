@@ -53,12 +53,6 @@ public class ProductsController : ControllerBase
     {
         var query = new GetProductByIdQuery(id);
         var result = await _sender.Send(query);
-        
-        if (result == null)
-        {
-            return NotFound($"Product with ID {id} not found");
-        }
-
         return Ok(result);
     }
 

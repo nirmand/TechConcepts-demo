@@ -19,7 +19,7 @@ public class GetAllProductCategoriesQuery : IQuery<GetProductCategoriesResponse>
 /// <summary>
 /// Query to get a productCategory by ID
 /// </summary>
-public class GetProductCategoryByIdQuery : IQuery<GetProductCategoryResponse?>
+public class GetProductCategoryByIdQuery : IQuery<GetProductCategoryResponse>
 {
     public int Id { get; }
     public bool IncludeProducts { get; }

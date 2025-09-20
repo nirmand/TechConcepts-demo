@@ -1,6 +1,7 @@
 using AutoMapper;
 using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
+using SharedKernel.Exceptions;
 using ProductCatalog.Application.DTOs;
 using ProductCatalog.Application.Queries;
 using ProductCatalog.Domain.Entities;
@@ -15,90 +16,54 @@ public class GetAllProductsQueryHandler : IQueryHandler<GetAllProductsQuery, Get
 {
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
-    private readonly ILoggingService _logger;
 
     public GetAllProductsQueryHandler(
         IProductRepository productRepository,
-        IMapper mapper,
-        ILoggingService logger)
+        IMapper mapper)
     {
         _productRepository = productRepository;
         _mapper = mapper;
-        _logger = logger;
     }
 
     public async Task<GetProductsResponse> Handle(GetAllProductsQuery request, CancellationToken cancellationToken)
     {
-        var logContext = LogContext.Create("GetAllProducts");
+        var products = await _productRepository.GetAllAsync(cancellationToken);
+        var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
 
-        try
+        return new GetProductsResponse
         {
-            _logger.LogOperationStart<Product>(logContext, "Retrieving all products");
-
-            var products = await _productRepository.GetAllAsync(cancellationToken);
-
-            var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
-
-            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products", products.Count());
-
-            return new GetProductsResponse
-            {
-                Products = productDtos,
-                TotalCount = products.Count()
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogOperationError<Product>(logContext, ex, "Error retrieving products");
-            throw;
-        }
+            Products = productDtos,
+            TotalCount = products.Count()
+        };
     }
 }
 
 /// <summary>
 /// Handler for GetProductByIdQuery
 /// </summary>
-public class GetProductByIdQueryHandler : IQueryHandler<GetProductByIdQuery, GetProductResponse?>
+public class GetProductByIdQueryHandler : IQueryHandler<GetProductByIdQuery, GetProductResponse>
 {
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
-    private readonly ILoggingService _logger;
 
     public GetProductByIdQueryHandler(
         IProductRepository productRepository,
-        IMapper mapper,
-        ILoggingService logger)
+        IMapper mapper)
     {
         _productRepository = productRepository;
         _mapper = mapper;
-        _logger = logger;
     }
 
-    public async Task<GetProductResponse?> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
+    public async Task<GetProductResponse> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
     {
-        var logContext = LogContext.Create("GetProductById");
+        var product = await _productRepository.GetByIdAsync(request.Id, cancellationToken);
 
-        try
+        if (product == null)
         {
-            _logger.LogOperationStart<Product>(logContext, "Retrieving product with ID: {ProductId}", request.Id);
-
-            var product = await _productRepository.GetByIdAsync(request.Id, cancellationToken);
-
-            if (product == null)
-            {
-                _logger.LogOperationWarning<Product>(logContext, "Product with ID {ProductId} not found", request.Id);
-                return null;
-            }
-
-            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved product with ID: {ProductId}", request.Id);
-
-            return _mapper.Map<GetProductResponse>(product);
+            throw new EntityNotFoundException(nameof(Product), request.Id);
         }
-        catch (Exception ex)
-        {
-            _logger.LogOperationError<Product>(logContext, ex, "Error retrieving product");
-            throw;
-        }
+
+        return _mapper.Map<GetProductResponse>(product);
     }
 }
 
@@ -109,43 +74,24 @@ public class GetProductsByProductCategoryIdQueryHandler : IQueryHandler<GetProdu
 {
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
-    private readonly ILoggingService _logger;
 
     public GetProductsByProductCategoryIdQueryHandler(
         IProductRepository productRepository,
-        IMapper mapper,
-        ILoggingService logger)
+        IMapper mapper)
     {
         _productRepository = productRepository;
         _mapper = mapper;
-        _logger = logger;
     }
 
     public async Task<GetProductsResponse> Handle(GetProductsByProductCategoryIdQuery request, CancellationToken cancellationToken)
     {
-        var logContext = LogContext.Create("GetProductsByProductCategoryId");
+        var products = await _productRepository.GetByProductCategoryIdAsync(request.ProductCategoryId, cancellationToken);
+        var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
 
-        try
+        return new GetProductsResponse
         {
-            _logger.LogOperationStart<Product>(logContext, "Retrieving products for productCategory ID: {ProductCategoryId}", request.ProductCategoryId);
-
-            var products = await _productRepository.GetByProductCategoryIdAsync(request.ProductCategoryId, cancellationToken);
-
-            var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
-
-            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products for productCategory ID: {ProductCategoryId}",
-                products.Count(), request.ProductCategoryId);
-
-            return new GetProductsResponse
-            {
-                Products = productDtos,
-                TotalCount = products.Count()
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogOperationError<Product>(logContext, ex, "Error retrieving products for productCategory ID: {ProductCategoryId}", request.ProductCategoryId);
-            throw;
-        }
+            Products = productDtos,
+            TotalCount = products.Count()
+        };
     }
 }

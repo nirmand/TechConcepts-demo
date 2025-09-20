@@ -16,25 +16,42 @@ public class GetAllProductsQueryHandler : IQueryHandler<GetAllProductsQuery, Get
 {
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
 
     public GetAllProductsQueryHandler(
         IProductRepository productRepository,
-        IMapper mapper)
+        IMapper mapper,
+        ILoggingService logger)
     {
         _productRepository = productRepository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<GetProductsResponse> Handle(GetAllProductsQuery request, CancellationToken cancellationToken)
     {
-        var products = await _productRepository.GetAllAsync(cancellationToken);
-        var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
-
-        return new GetProductsResponse
+        var logContext = LogContext.Create("GetAllProducts");
+        
+        try
         {
-            Products = productDtos,
-            TotalCount = products.Count()
-        };
+            _logger.LogOperationStart<Product>(logContext, "Retrieving all products");
+
+            var products = await _productRepository.GetAllAsync(cancellationToken);
+            var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
+
+            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products", products.Count());
+
+            return new GetProductsResponse
+            {
+                Products = productDtos,
+                TotalCount = products.Count()
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<Product>(logContext, ex, "Error retrieving products");
+            throw;
+        }
     }
 }
 
@@ -45,25 +62,43 @@ public class GetProductByIdQueryHandler : IQueryHandler<GetProductByIdQuery, Get
 {
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
 
     public GetProductByIdQueryHandler(
         IProductRepository productRepository,
-        IMapper mapper)
+        IMapper mapper,
+        ILoggingService logger)
     {
         _productRepository = productRepository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<GetProductResponse> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
     {
-        var product = await _productRepository.GetByIdAsync(request.Id, cancellationToken);
-
-        if (product == null)
+        var logContext = LogContext.Create("GetProductById");
+        
+        try
         {
-            throw new EntityNotFoundException(nameof(Product), request.Id);
-        }
+            _logger.LogOperationStart<Product>(logContext, "Retrieving product with ID: {ProductId}", request.Id);
 
-        return _mapper.Map<GetProductResponse>(product);
+            var product = await _productRepository.GetByIdAsync(request.Id, cancellationToken);
+
+            if (product == null)
+            {
+                _logger.LogOperationWarning<Product>(logContext, "Product with ID {ProductId} not found", request.Id);
+                throw new EntityNotFoundException(nameof(Product), request.Id);
+            }
+
+            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved product with ID: {ProductId}", request.Id);
+
+            return _mapper.Map<GetProductResponse>(product);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<Product>(logContext, ex, "Error retrieving product with ID: {ProductId}", request.Id);
+            throw;
+        }
     }
 }
 
@@ -74,24 +109,41 @@ public class GetProductsByProductCategoryIdQueryHandler : IQueryHandler<GetProdu
 {
     private readonly IProductRepository _productRepository;
     private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
 
     public GetProductsByProductCategoryIdQueryHandler(
         IProductRepository productRepository,
-        IMapper mapper)
+        IMapper mapper,
+        ILoggingService logger)
     {
         _productRepository = productRepository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<GetProductsResponse> Handle(GetProductsByProductCategoryIdQuery request, CancellationToken cancellationToken)
     {
-        var products = await _productRepository.GetByProductCategoryIdAsync(request.ProductCategoryId, cancellationToken);
-        var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
-
-        return new GetProductsResponse
+        var logContext = LogContext.Create("GetProductsByProductCategoryId");
+        
+        try
         {
-            Products = productDtos,
-            TotalCount = products.Count()
-        };
+            _logger.LogOperationStart<Product>(logContext, "Retrieving products for ProductCategory ID: {ProductCategoryId}", request.ProductCategoryId);
+
+            var products = await _productRepository.GetByProductCategoryIdAsync(request.ProductCategoryId, cancellationToken);
+            var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
+
+            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products for ProductCategory ID: {ProductCategoryId}", products.Count(), request.ProductCategoryId);
+
+            return new GetProductsResponse
+            {
+                Products = productDtos,
+                TotalCount = products.Count()
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<Product>(logContext, ex, "Error retrieving products for ProductCategory ID: {ProductCategoryId}", request.ProductCategoryId);
+            throw;
+        }
     }
 }

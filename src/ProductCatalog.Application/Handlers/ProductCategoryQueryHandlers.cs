@@ -16,28 +16,45 @@ public class GetAllProductCategoriesQueryHandler : IQueryHandler<GetAllProductCa
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
     private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
 
     public GetAllProductCategoriesQueryHandler(
         IProductCategoryRepository productCategoryRepository,
-        IMapper mapper)
+        IMapper mapper,
+        ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<GetProductCategoriesResponse> Handle(GetAllProductCategoriesQuery request, CancellationToken cancellationToken)
     {
-        var productCategories = request.IncludeProducts
-            ? await _productCategoryRepository.GetProductCategoriesWithProductsAsync(cancellationToken)
-            : await _productCategoryRepository.GetAllAsync(cancellationToken);
-
-        var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(productCategories);
-
-        return new GetProductCategoriesResponse
+        var logContext = LogContext.Create("GetAllProductCategories");
+        
+        try
         {
-            ProductCategories = productCategoryDtos,
-            TotalCount = productCategories.Count()
-        };
+            _logger.LogOperationStart<ProductCategory>(logContext, "Retrieving all product categories with IncludeProducts: {IncludeProducts}", request.IncludeProducts);
+
+            var productCategories = request.IncludeProducts
+                ? await _productCategoryRepository.GetProductCategoriesWithProductsAsync(cancellationToken)
+                : await _productCategoryRepository.GetAllAsync(cancellationToken);
+
+            var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(productCategories);
+
+            _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved {Count} product categories", productCategories.Count());
+
+            return new GetProductCategoriesResponse
+            {
+                ProductCategories = productCategoryDtos,
+                TotalCount = productCategories.Count()
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<ProductCategory>(logContext, ex, "Error retrieving product categories");
+            throw;
+        }
     }
 }
 
@@ -48,24 +65,42 @@ public class GetProductCategoryByIdQueryHandler : IQueryHandler<GetProductCatego
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
     private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
 
     public GetProductCategoryByIdQueryHandler(
         IProductCategoryRepository productCategoryRepository,
-        IMapper mapper)
+        IMapper mapper,
+        ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<GetProductCategoryResponse> Handle(GetProductCategoryByIdQuery request, CancellationToken cancellationToken)
     {
-        var productCategory = await _productCategoryRepository.GetByIdAsync(request.Id, cancellationToken);
-
-        if (productCategory == null)
+        var logContext = LogContext.Create("GetProductCategoryById");
+        
+        try
         {
-            throw new EntityNotFoundException(nameof(ProductCategory), request.Id);
-        }
+            _logger.LogOperationStart<ProductCategory>(logContext, "Retrieving product category with ID: {ProductCategoryId}", request.Id);
 
-        return _mapper.Map<GetProductCategoryResponse>(productCategory);
+            var productCategory = await _productCategoryRepository.GetByIdAsync(request.Id, cancellationToken);
+
+            if (productCategory == null)
+            {
+                _logger.LogOperationWarning<ProductCategory>(logContext, "Product category with ID {ProductCategoryId} not found", request.Id);
+                throw new EntityNotFoundException(nameof(ProductCategory), request.Id);
+            }
+
+            _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved product category with ID: {ProductCategoryId}", request.Id);
+
+            return _mapper.Map<GetProductCategoryResponse>(productCategory);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<ProductCategory>(logContext, ex, "Error retrieving product category with ID: {ProductCategoryId}", request.Id);
+            throw;
+        }
     }
 }

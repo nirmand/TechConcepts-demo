@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ProductCatalog.Domain.Entities;
 using ProductCatalog.Domain.Repositories;
 using ProductCatalog.Infrastructure.Data;
+using SharedKernel.Infrastructure.Logging;
 
 namespace ProductCatalog.Infrastructure.Repositories;
 
@@ -10,47 +11,123 @@ namespace ProductCatalog.Infrastructure.Repositories;
 /// </summary>
 public class ProductRepository : BaseRepository<Product>, IProductRepository
 {
-    public ProductRepository(ContentDbContext context) : base(context)
+    public ProductRepository(ContentDbContext context, ILoggingService logger) : base(context, logger)
     {
     }
 
     public async Task<IEnumerable<Product>> GetByProductCategoryIdAsync(int productCategoryId, CancellationToken cancellationToken = default)
     {
-        return await DbSet
-            .Where(t => t.ProductCategoryId == productCategoryId)
-            .ToListAsync(cancellationToken);
+        try
+        {
+            _logger.LogDebug("Fetching Products by ProductCategory ID: {ProductCategoryId}", productCategoryId);
+            var result = await DbSet
+                .Where(t => t.ProductCategoryId == productCategoryId)
+                .ToListAsync(cancellationToken);
+            _logger.LogDebug("Successfully retrieved {Count} Products for ProductCategory ID: {ProductCategoryId}", result.Count, productCategoryId);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching Products by ProductCategory ID: {ProductCategoryId}", productCategoryId);
+            throw;
+        }
     }
 
     public async Task<Product?> GetByNameAndProductCategoryAsync(string productName, int productCategoryId, CancellationToken cancellationToken = default)
     {
-        return await DbSet
-            .FirstOrDefaultAsync(t => t.ProductName == productName && t.ProductCategoryId == productCategoryId, cancellationToken);
+        try
+        {
+            _logger.LogDebug("Fetching Product by name: {ProductName} and ProductCategory ID: {ProductCategoryId}", productName, productCategoryId);
+            var result = await DbSet
+                .FirstOrDefaultAsync(t => t.ProductName == productName && t.ProductCategoryId == productCategoryId, cancellationToken);
+            
+            if (result == null)
+                _logger.LogDebug("Product with name '{ProductName}' in ProductCategory {ProductCategoryId} not found", productName, productCategoryId);
+            else
+                _logger.LogDebug("Found Product with name '{ProductName}' in ProductCategory {ProductCategoryId}, ID: {Id}", productName, productCategoryId, result.Id);
+                
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching Product by name: {ProductName} and ProductCategory ID: {ProductCategoryId}", productName, productCategoryId);
+            throw;
+        }
     }
 
     
     public async Task<bool> ExistsByNameAndProductCategoryAsync(string productName, int productCategoryId, CancellationToken cancellationToken = default)
     {
-        return await DbSet
-            .AnyAsync(t => t.ProductName == productName && t.ProductCategoryId == productCategoryId, cancellationToken);
+        try
+        {
+            _logger.LogDebug("Checking if Product exists by name: {ProductName} and ProductCategory ID: {ProductCategoryId}", productName, productCategoryId);
+            var exists = await DbSet
+                .AnyAsync(t => t.ProductName == productName && t.ProductCategoryId == productCategoryId, cancellationToken);
+            _logger.LogDebug("Product with name '{ProductName}' in ProductCategory {ProductCategoryId} exists: {Exists}", productName, productCategoryId, exists);
+            return exists;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking Product existence by name: {ProductName} and ProductCategory ID: {ProductCategoryId}", productName, productCategoryId);
+            throw;
+        }
     }
 
     public async Task<bool> ExistsByNameAndProductCategoryAsync(string productName, int productCategoryId, int excludeId, CancellationToken cancellationToken = default)
     {
-        return await DbSet
-            .AnyAsync(t => t.ProductName == productName && t.ProductCategoryId == productCategoryId && t.Id != excludeId, cancellationToken);
+        try
+        {
+            _logger.LogDebug("Checking if Product exists by name: {ProductName} and ProductCategory ID: {ProductCategoryId}, excluding ID: {ExcludeId}", productName, productCategoryId, excludeId);
+            var exists = await DbSet
+                .AnyAsync(t => t.ProductName == productName && t.ProductCategoryId == productCategoryId && t.Id != excludeId, cancellationToken);
+            _logger.LogDebug("Product with name '{ProductName}' in ProductCategory {ProductCategoryId} (excluding ID {ExcludeId}) exists: {Exists}", productName, productCategoryId, excludeId, exists);
+            return exists;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking Product existence by name: {ProductName} and ProductCategory ID: {ProductCategoryId}, excluding ID: {ExcludeId}", productName, productCategoryId, excludeId);
+            throw;
+        }
     }
 
     public override async Task<Product?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await DbSet
-            .Include(t => t.ProductCategory)
-            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        try
+        {
+            _logger.LogDebug("Fetching Product with ProductCategory by ID: {Id}", id);
+            var result = await DbSet
+                .Include(t => t.ProductCategory)
+                .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+            
+            if (result == null)
+                _logger.LogDebug("Product with ID {Id} not found", id);
+            else
+                _logger.LogDebug("Successfully retrieved Product with ID: {Id}, ProductCategory: {ProductCategoryName}", id, result.ProductCategory?.ProductCategoryName ?? "N/A");
+                
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching Product with ProductCategory by ID: {Id}", id);
+            throw;
+        }
     }
 
     public override async Task<IEnumerable<Product>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await DbSet
-            .Include(t => t.ProductCategory)
-            .ToListAsync(cancellationToken);
+        try
+        {
+            _logger.LogDebug("Fetching all Products with ProductCategories");
+            var result = await DbSet
+                .Include(t => t.ProductCategory)
+                .ToListAsync(cancellationToken);
+            _logger.LogDebug("Successfully retrieved {Count} Products with ProductCategories", result.Count);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching all Products with ProductCategories");
+            throw;
+        }
     }
 }

@@ -6,6 +6,7 @@ using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
 using ProductCatalog.Domain.Entities;
 using ProductCatalog.Domain.Repositories;
+using ProductCatalog.Domain.Services;
 
 namespace ProductCatalog.Application.Handlers;
 
@@ -15,17 +16,20 @@ namespace ProductCatalog.Application.Handlers;
 public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProductCategoryCommand, GetProductCategoryResponse>
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
+    private readonly IProductCatalogDomainService _domainService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILoggingService _logger;
 
     public CreateProductCategoryCommandHandler(
         IProductCategoryRepository productCategoryRepository,
+        IProductCatalogDomainService domainService,
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
+        _domainService = domainService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
@@ -39,8 +43,9 @@ public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProduct
         {
             _logger.LogOperationStart<ProductCategory>(logContext, "Creating productCategory with name: {ProductCategoryName}", request.ProductCategoryName);
 
-            // Check for duplicate
-            if (await _productCategoryRepository.ExistsByNameAsync(request.ProductCategoryName, cancellationToken))
+            // Check for duplicate name
+            var existingCategory = await _productCategoryRepository.GetByNameAsync(request.ProductCategoryName, cancellationToken);
+            if (existingCategory != null)
             {
                 throw new DuplicateEntityException(nameof(ProductCategory), nameof(ProductCategory.ProductCategoryName), request.ProductCategoryName);
             }
@@ -77,17 +82,20 @@ public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProduct
 public class UpdateProductCategoryCommandHandler : ICommandHandler<UpdateProductCategoryCommand, GetProductCategoryResponse>
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
+    private readonly IProductCatalogDomainService _domainService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILoggingService _logger;
 
     public UpdateProductCategoryCommandHandler(
         IProductCategoryRepository productCategoryRepository,
+        IProductCatalogDomainService domainService,
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
+        _domainService = domainService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
@@ -101,7 +109,7 @@ public class UpdateProductCategoryCommandHandler : ICommandHandler<UpdateProduct
         {
             _logger.LogOperationStart<ProductCategory>(logContext, "Updating productCategory with ID: {ProductCategoryId}", request.Id);
 
-            // Get existing productCategory
+            // Get existing productCategory and check if it exists
             var productCategory = await _productCategoryRepository.GetByIdAsync(request.Id, cancellationToken);
             if (productCategory == null)
             {
@@ -109,10 +117,12 @@ public class UpdateProductCategoryCommandHandler : ICommandHandler<UpdateProduct
             }
 
             // Check for duplicate name (excluding current productCategory)
-            if (await _productCategoryRepository.ExistsByNameAsync(request.ProductCategoryName, request.Id, cancellationToken))
+            var existingCategory = await _productCategoryRepository.GetByNameAsync(request.ProductCategoryName, cancellationToken);
+            if (existingCategory != null && existingCategory.Id != request.Id)
             {
                 throw new DuplicateEntityException(nameof(ProductCategory), nameof(ProductCategory.ProductCategoryName), request.ProductCategoryName);
             }
+            
             productCategory.ModifiedBy = request.ModifiedBy;
 
             // Update domain entity
@@ -141,15 +151,18 @@ public class UpdateProductCategoryCommandHandler : ICommandHandler<UpdateProduct
 public class DeleteProductCategoryCommandHandler : ICommandHandler<DeleteProductCategoryCommand>
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
+    private readonly IProductCatalogDomainService _domainService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILoggingService _logger;
 
     public DeleteProductCategoryCommandHandler(
         IProductCategoryRepository productCategoryRepository,
+        IProductCatalogDomainService domainService,
         IUnitOfWork unitOfWork,
         ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
+        _domainService = domainService;
         _unitOfWork = unitOfWork;
         _logger = logger;
     }
@@ -163,9 +176,17 @@ public class DeleteProductCategoryCommandHandler : ICommandHandler<DeleteProduct
             _logger.LogOperationStart<ProductCategory>(logContext, "Deleting productCategory with ID: {ProductCategoryId}", request.Id);
 
             // Check if productCategory exists
-            if (!await _productCategoryRepository.ExistsAsync(request.Id, cancellationToken))
+            var productCategory = await _productCategoryRepository.GetByIdAsync(request.Id, cancellationToken);
+            if (productCategory == null)
             {
                 throw new EntityNotFoundException(nameof(ProductCategory), request.Id);
+            }
+
+            // Check if category can be deleted using domain service (complex business rule)
+            var canDeleteResult = await _domainService.CanDeleteProductCategoryAsync(request.Id, cancellationToken);
+            if (canDeleteResult.IsFailure)
+            {
+                throw new DomainValidationException(canDeleteResult.Error);
             }
 
             // Delete productCategory

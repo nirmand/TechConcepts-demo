@@ -7,7 +7,8 @@ using SharedKernel.Infrastructure.Logging;
 namespace ProductCatalog.Infrastructure.Services;
 
 /// <summary>
-/// Implementation of domain service for product catalog business operations
+/// Implementation of domain service for complex product catalog business operations
+/// Handles operations that involve multiple aggregates or complex business rules
 /// </summary>
 public class ProductCatalogDomainService : IProductCatalogDomainService
 {
@@ -98,39 +99,6 @@ public class ProductCatalogDomainService : IProductCatalogDomainService
         {
             _logger.LogError(ex, "Error transferring Product {ProductId} to ProductCategory {NewCategoryId}", productId, newCategoryId);
             return Result<Product>.Failure($"Error transferring product: {ex.Message}");
-        }
-    }
-
-    public async Task<Result<bool>> IsProductCategoryNameUniqueAsync(string categoryName, int? excludeCategoryId = null, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogDebug("Checking uniqueness of ProductCategory name '{CategoryName}', excluding ID: {ExcludeCategoryId}", 
-                categoryName, excludeCategoryId?.ToString() ?? "none");
-            
-            var existingCategory = await _categoryRepository.GetByNameAsync(categoryName, cancellationToken);
-            
-            if (existingCategory == null)
-            {
-                _logger.LogDebug("ProductCategory name '{CategoryName}' is unique", categoryName);
-                return Result<bool>.Success(true);
-            }
-
-            if (excludeCategoryId.HasValue && existingCategory.Id == excludeCategoryId.Value)
-            {
-                _logger.LogDebug("ProductCategory name '{CategoryName}' is unique (excluding current category {ExcludeCategoryId})", 
-                    categoryName, excludeCategoryId.Value);
-                return Result<bool>.Success(true);
-            }
-
-            _logger.LogWarning("ProductCategory name '{CategoryName}' is not unique - found existing category with ID {ExistingCategoryId}", 
-                categoryName, existingCategory.Id);
-            return Result<bool>.Success(false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error checking uniqueness of ProductCategory name '{CategoryName}'", categoryName);
-            return Result<bool>.Failure($"Error checking category name uniqueness: {ex.Message}");
         }
     }
 }

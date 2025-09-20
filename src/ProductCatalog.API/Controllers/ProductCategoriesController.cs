@@ -17,18 +17,18 @@ namespace ProductCatalog.API.Controllers;
 [Route("api/catalog/productCategories")]
 public class ProductCategoriesController : ControllerBase
 {
-    private readonly IMediator _mediator;
+    private readonly ISender _sender;
     private readonly IAddProductCategoryRequestValidator _addProductCategoryValidator;
     private readonly IUpdateProductCategoryRequestValidator _updateProductCategoryValidator;
     private readonly string _userId = String.Empty;
     
     public ProductCategoriesController(
         IHttpContextAccessor httpContextAccessor,
-        IMediator mediator,
+        ISender sender,
         IAddProductCategoryRequestValidator addProductCategoryValidator,
         IUpdateProductCategoryRequestValidator updateProductCategoryValidator)
     {
-        _mediator = mediator;
+        _sender = sender;
         _addProductCategoryValidator = addProductCategoryValidator;
         _updateProductCategoryValidator = updateProductCategoryValidator;
         _userId = httpContextAccessor.HttpContext?.User.FindFirstValue("http://schemas.microsoft.com/identity/claims/objectidentifier") ?? "unknown";
@@ -41,7 +41,7 @@ public class ProductCategoriesController : ControllerBase
     public async Task<ActionResult<GetProductCategoriesResponse>> GetProductCategories([FromQuery] bool includeProducts = false)
     {
         var query = new GetAllProductCategoriesQuery(includeProducts);
-        var result = await _mediator.Send(query);
+        var result = await _sender.Send(query);
         return Ok(result);
     }
 
@@ -52,7 +52,7 @@ public class ProductCategoriesController : ControllerBase
     public async Task<ActionResult<GetProductCategoryResponse>> GetProductCategory(int id, [FromQuery] bool includeProducts = false)
     {
         var query = new GetProductCategoryByIdQuery(id, includeProducts);
-        var result = await _mediator.Send(query);
+        var result = await _sender.Send(query);
         
         if (result == null)
         {
@@ -77,7 +77,7 @@ public class ProductCategoriesController : ControllerBase
 
         // Domain validation will be handled by command handler and entities
         var command = new CreateProductCategoryCommand(request.ProductCategoryName, _userId);
-        var result = await _mediator.Send(command);
+        var result = await _sender.Send(command);
         
         return CreatedAtAction(nameof(GetProductCategory), new { id = result.Id }, result);
     }
@@ -97,7 +97,7 @@ public class ProductCategoriesController : ControllerBase
 
         // Domain validation will be handled by command handler and entities
         var command = new UpdateProductCategoryCommand(id, request.ProductCategoryName, _userId);
-        var result = await _mediator.Send(command);
+        var result = await _sender.Send(command);
         
         return Ok(result);
     }
@@ -109,7 +109,7 @@ public class ProductCategoriesController : ControllerBase
     public async Task<ActionResult> DeleteProductCategory(int id)
     {
         var command = new DeleteProductCategoryCommand(id);
-        await _mediator.Send(command);
+        await _sender.Send(command);
         
         return NoContent();
     }

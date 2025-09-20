@@ -17,18 +17,18 @@ namespace ProductCatalog.API.Controllers;
 //[Authorize]
 public class ProductsController : ControllerBase
 {
-    private readonly IMediator _mediator;
+    private readonly ISender _sender;
     private readonly IAddProductRequestValidator _addProductValidator;
     private readonly IUpdateProductRequestValidator _updateProductValidator;
     private readonly string _userId = String.Empty;
 
     public ProductsController(
         IHttpContextAccessor httpContextAccessor,
-        IMediator mediator,
+        ISender sender,
         IAddProductRequestValidator addProductValidator,
         IUpdateProductRequestValidator updateProductValidator)
     {
-        _mediator = mediator;
+        _sender = sender;
         _addProductValidator = addProductValidator;
         _updateProductValidator = updateProductValidator;
         _userId = httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
@@ -41,7 +41,7 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult<GetProductsResponse>> GetProducts()
     {
         var query = new GetAllProductsQuery();
-        var result = await _mediator.Send(query);
+        var result = await _sender.Send(query);
         return Ok(result);
     }
 
@@ -52,7 +52,7 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult<GetProductResponse>> GetProduct(int id)
     {
         var query = new GetProductByIdQuery(id);
-        var result = await _mediator.Send(query);
+        var result = await _sender.Send(query);
         
         if (result == null)
         {
@@ -69,7 +69,7 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult<GetProductsResponse>> GetProductsByProductCategory(int productCategoryId)
     {
         var query = new GetProductsByProductCategoryIdQuery(productCategoryId);
-        var result = await _mediator.Send(query);
+        var result = await _sender.Send(query);
         return Ok(result);
     }
 
@@ -88,7 +88,7 @@ public class ProductsController : ControllerBase
 
         // Domain validation will be handled by command handler and entities
         var command = new CreateProductCommand(request.ProductName, request.ProductCategoryId, _userId);
-        var result = await _mediator.Send(command);
+        var result = await _sender.Send(command);
         
         return CreatedAtAction(nameof(GetProduct), new { id = result.Id }, result);
     }
@@ -108,7 +108,7 @@ public class ProductsController : ControllerBase
 
         // Domain validation will be handled by command handler and entities
         var command = new UpdateProductCommand(id, request.ProductName, request.ProductCategoryId, _userId);
-        var result = await _mediator.Send(command);
+        var result = await _sender.Send(command);
         
         return Ok(result);
     }
@@ -120,7 +120,7 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult> DeleteProduct(int id)
     {
         var command = new DeleteProductCommand(id);
-        await _mediator.Send(command);
+        await _sender.Send(command);
         
         return NoContent();
     }

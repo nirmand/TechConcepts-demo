@@ -1,0 +1,105 @@
+using AutoMapper;
+using SharedKernel.Application;
+using SharedKernel.Infrastructure.Logging;
+using ProductCatalog.Application.DTOs;
+using ProductCatalog.Application.Queries;
+using ProductCatalog.Domain.Entities;
+using ProductCatalog.Domain.Repositories;
+
+namespace ProductCatalog.Application.Handlers;
+
+/// <summary>
+/// Handler for GetAllProductCategoriesQuery
+/// </summary>
+public class GetAllProductCategoriesQueryHandler : IQueryHandler<GetAllProductCategoriesQuery, GetProductCategoriesResponse>
+{
+    private readonly IProductCategoryRepository _productCategoryRepository;
+    private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
+
+    public GetAllProductCategoriesQueryHandler(
+        IProductCategoryRepository productCategoryRepository,
+        IMapper mapper,
+        ILoggingService logger)
+    {
+        _productCategoryRepository = productCategoryRepository;
+        _mapper = mapper;
+        _logger = logger;
+    }
+
+    public async Task<GetProductCategoriesResponse> Handle(GetAllProductCategoriesQuery request, CancellationToken cancellationToken)
+    {
+        var logContext = LogContext.Create("GetAllProductCategories");
+
+        try
+        {
+            _logger.LogOperationStart<ProductCategory>(logContext, "Retrieving all productCategories");
+
+            var productCategories = request.IncludeProducts
+                ? await _productCategoryRepository.GetProductCategoriesWithProductsAsync(cancellationToken)
+                : await _productCategoryRepository.GetAllAsync(cancellationToken);
+
+            var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(productCategories);
+
+            _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved {Count} productCategories", productCategories.Count());
+
+            return new GetProductCategoriesResponse
+            {
+                ProductCategories = productCategoryDtos,
+                TotalCount = productCategories.Count()
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<ProductCategory>(logContext, ex, "Error retrieving productCategories");
+            throw;
+        }
+    }
+}
+
+/// <summary>
+/// Handler for GetProductCategoryByIdQuery
+/// </summary>
+public class GetProductCategoryByIdQueryHandler : IQueryHandler<GetProductCategoryByIdQuery, GetProductCategoryResponse?>
+{
+    private readonly IProductCategoryRepository _productCategoryRepository;
+    private readonly IMapper _mapper;
+    private readonly ILoggingService _logger;
+
+    public GetProductCategoryByIdQueryHandler(
+        IProductCategoryRepository productCategoryRepository,
+        IMapper mapper,
+        ILoggingService logger)
+    {
+        _productCategoryRepository = productCategoryRepository;
+        _mapper = mapper;
+        _logger = logger;
+    }
+
+    public async Task<GetProductCategoryResponse?> Handle(GetProductCategoryByIdQuery request, CancellationToken cancellationToken)
+    {
+        var logContext = LogContext.Create("GetProductCategoryById");
+
+        try
+        {
+            _logger.LogOperationStart<ProductCategory>(logContext, "Retrieving productCategory with ID: {ProductCategoryId}", request.Id);
+
+            var productCategory = await _productCategoryRepository.GetByIdAsync(request.Id, cancellationToken);
+
+            if (productCategory == null)
+            {
+                _logger.LogOperationWarning<ProductCategory>(logContext, "ProductCategory with ID {ProductCategoryId} not found", request.Id);
+                return null;
+            }
+
+            _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved productCategory with ID: {ProductCategoryId}", request.Id);
+
+            return _mapper.Map<GetProductCategoryResponse>(productCategory);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogOperationError<ProductCategory>(logContext, ex, "Error retrieving productCategory");
+            throw;
+        }
+    }
+}

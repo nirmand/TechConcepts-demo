@@ -123,7 +123,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCorsServices(this IServiceCollection services, IConfiguration configuration)
     {
         var corsOrigins = configuration.GetSection("CORS:Origins").Get<string[]>() ?? new[] { "http://localhost:3000" };
-        
+
         services.AddCors(options =>
         {
             options.AddDefaultPolicy(policy =>
@@ -145,11 +145,11 @@ public static class ServiceCollectionExtensions
 
         if (string.IsNullOrEmpty(databaseProvider))
         {
-            throw new Exception("Missing Configurations - Database connection provider not found!");
+            throw new InvalidOperationException("Missing Configurations - Database connection provider not found!");
         }
         if (string.IsNullOrEmpty(connectionString))
         {
-            throw new Exception("Missing Configurations - Connection String not found!");
+            throw new InvalidOperationException("Missing Configurations - Connection String not found!");
         }
 
         if (databaseProvider == "SqlServer")

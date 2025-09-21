@@ -16,20 +16,17 @@ namespace ProductCatalog.Application.Handlers;
 public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProductCategoryCommand, GetProductCategoryResponse>
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
-    private readonly IProductCatalogDomainService _domainService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILoggingService _logger;
 
     public CreateProductCategoryCommandHandler(
         IProductCategoryRepository productCategoryRepository,
-        IProductCatalogDomainService domainService,
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
-        _domainService = domainService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
@@ -82,20 +79,17 @@ public class CreateProductCategoryCommandHandler : ICommandHandler<CreateProduct
 public class UpdateProductCategoryCommandHandler : ICommandHandler<UpdateProductCategoryCommand, GetProductCategoryResponse>
 {
     private readonly IProductCategoryRepository _productCategoryRepository;
-    private readonly IProductCatalogDomainService _domainService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILoggingService _logger;
 
     public UpdateProductCategoryCommandHandler(
         IProductCategoryRepository productCategoryRepository,
-        IProductCatalogDomainService domainService,
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ILoggingService logger)
     {
         _productCategoryRepository = productCategoryRepository;
-        _domainService = domainService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;

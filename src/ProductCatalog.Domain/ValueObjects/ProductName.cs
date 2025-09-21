@@ -24,6 +24,11 @@ public class ProductName : ValueObject
     /// <param name="value">The product name value</param>
     /// <returns>A valid ProductName instance</returns>
     /// <exception cref="DomainValidationException">Thrown when validation fails</exception>
+    /// <remarks>
+    /// Use this method when you want exceptions to be thrown on validation failures.
+    /// Prefer TryCreate() in application services and domain entities for better error handling.
+    /// This method is appropriate for: property initialization, EF Core conversions, and internal domain logic.
+    /// </remarks>
     public static ProductName Create(string value)
     {
         ValidateProductName(value);
@@ -66,6 +71,11 @@ public class ProductName : ValueObject
     /// </summary>
     /// <param name="value">The product name value</param>
     /// <returns>Result containing ProductName if successful, or error message if failed</returns>
+    /// <remarks>
+    /// Use this method in application services, command handlers, and domain entity update methods.
+    /// This follows DDD best practices by returning Result&lt;T&gt; instead of throwing exceptions,
+    /// providing better control flow and cleaner error handling in business operations.
+    /// </remarks>
     public static Result<ProductName> TryCreate(string value)
     {
         try

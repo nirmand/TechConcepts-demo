@@ -122,7 +122,7 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddCorsServices(this IServiceCollection services, IConfiguration configuration)
     {
-        var corsOrigins = configuration.GetSection("CORS:Origins").Get<string[]>() ?? new[] { "http://localhost:3000" };
+        var corsOrigins = configuration.GetSection("CORS:Origins").Get<string[]>() ?? new[] { "https://localhost:4500" };
 
         services.AddCors(options =>
         {
@@ -130,8 +130,8 @@ public static class ServiceCollectionExtensions
             {
                 policy.WithOrigins(corsOrigins)
                       .AllowAnyMethod()
-                      .AllowAnyHeader()
-                      .AllowCredentials();
+                      .AllowAnyHeader();
+                      //.AllowCredentials();
             });
         });
 

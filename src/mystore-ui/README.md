@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## MyStore UI (Products & Categories Admin)
 
-## Getting Started
+Modern Next.js (App Router) + Tailwind CSS interface for managing Products and Product Categories.
 
-First, run the development server:
+### Tech Stack
+* Next.js 15 (App Router)
+* React 19 (functional components & hooks)
+* TypeScript (strict)
+* Tailwind CSS 4
+* Headless UI + Heroicons
+* react-hot-toast (notifications)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### Features Implemented
+* Global responsive navigation bar (Products, Categories, Login placeholder)
+* Products list on home page (read-only shortcut)
+* Full CRUD for Product Categories and Products
+* Reusable UI primitives: Button, Input, Select, Modal, ConfirmDialog, DataTable, ToastProvider
+* Toast notifications (success/error) & loading states
+* Delete confirmation dialog
+* Category dropdown on Product create/edit (fetched dynamically)
+* Environment-configurable API base URL
+* Dark mode friendly styles (inherits user system preference)
+
+### Directory Structure
+```
+app/                # Route segments (/, /categories, /products, /login placeholder TBD)
+components/         # Reusable UI components
+lib/                # api.ts (CRUD helpers), config.ts (env handling)
+.env.local          # Local environment variables (NOT committed normally)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment Variables
+Create `.env.local` (already added for dev):
+```
+NEXT_PUBLIC_API_BASE_URL=https://localhost:2001/api/catalog
+```
+For other environments (staging/prod) provide an equivalent variable via hosting platform configuration.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### API Expectations
+Backend endpoints (relative to base):
+* /products  (GET, POST)
+* /products/{id} (GET, PUT, DELETE)
+* /productCategories (GET, POST)
+* /productCategories/{id} (GET, PUT, DELETE)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Responses for list endpoints expected shape:
+```
+{
+	"items": [...],
+	"totalCount": <number>
+}
+```
 
-## Learn More
+### Running Locally
+```bash
+npm install
+npm run dev   # starts on port 4500 (set via script)
+```
+Open http://localhost:4500
 
-To learn more about Next.js, take a look at the following resources:
+Ensure backend API is running with CORS allowing http://localhost:4500 (and HTTPS cert trusted if using https).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Adding Authentication Later
+Placeholder /login link exists. For Auth0 or Microsoft Entra ID integrate a provider (e.g. next-auth) and wrap the RootLayout with session/provider. API helper already isolated to facilitate token injection.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Extending
+* Add pagination: expand DataTable to accept paging props, include query params to API calls
+* Add optimistic UI: maintain local caches & optimistic updates before network round trip
+* Add error boundary: create `app/error.tsx` & `app/loading.tsx` for global states
+* Add skeleton components in place of simple loading row
 
-## Deploy on Vercel
+### Code Style Notes
+* All components are functional components with explicit prop typing
+* No hard-coded absolute API URLs inside components (single source via env/config)
+* UI state colocated with pages; cross-page concerns (toasts) abstracted
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Scripts
+* `npm run dev` - Development (Turbopack)
+* `npm run build` - Production build
+* `npm start` - Start built app
+* `npm run lint` - ESLint
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Future Ideas
+* Introduce React Query / TanStack Query for caching
+* Accessibility audit for keyboard focus trapping in modals (headlessui already handles basics)
+* Introduce design tokens via Tailwind config extension
+
+---
+Generated and maintained as part of TechConcepts eCommerce UI module.

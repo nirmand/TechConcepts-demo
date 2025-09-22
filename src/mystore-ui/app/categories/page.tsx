@@ -28,9 +28,11 @@ export default function CategoriesPage() {
     setLoading(true);
     try {
       const res = await categoriesApi.list();
-      setCategories(res.items);
-    } catch {
+      setCategories(res.items || []);
+    } catch (err) {
+      console.error('Failed to load categories:', err);
       error('Failed to load categories');
+      setCategories([]);
     } finally {
       setLoading(false);
     }

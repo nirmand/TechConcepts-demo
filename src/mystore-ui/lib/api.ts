@@ -19,11 +19,19 @@ export interface ApiListResponse<T> {
   totalCount: number;
 }
 
-class ApiError extends Error {
+export interface ApiErrorDetail {
+  field?: string;
+  message?: string;
+  errorMessage?: string;
+  code?: string;
+}
+
+export class ApiError extends Error {
   status: number;
-  details?: unknown;
-  constructor(message: string, status: number, details?: unknown) {
+  details?: ApiErrorDetail[] | Record<string, unknown>;
+  constructor(message: string, status: number, details?: ApiErrorDetail[] | Record<string, unknown>) {
     super(message);
+    this.name = 'ApiError';
     this.status = status;
     this.details = details;
   }
@@ -32,21 +40,36 @@ class ApiError extends Error {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const base = getApiBaseUrl();
   const url = `${base}${path}`;
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-    cache: 'no-store',
-  });
-  if (!res.ok) {
-    let details: unknown = undefined;
-    try { details = await res.json(); } catch { /* ignore parse error */ }
-    throw new ApiError(`API ${res.status} ${res.statusText}`, res.status, details);
+  
+  try {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      cache: 'no-store',
+    });
+    
+    if (!res.ok) {
+      let details: unknown = undefined;
+      try { 
+        details = await res.json(); 
+      } catch { 
+        // ignore parse error 
+      }
+      throw new ApiError(`API ${res.status} ${res.statusText}`, res.status, details);
+    }
+    
+    if (res.status === 204) return undefined as unknown as T;
+    return res.json() as Promise<T>;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    // Network or other errors
+    throw new ApiError('Network error or API unavailable', 0, { message: error instanceof Error ? error.message : 'Unknown error' });
   }
-  if (res.status === 204) return undefined as unknown as T;
-  return res.json() as Promise<T>;
 }
 
 // Product Categories
@@ -78,5 +101,3 @@ export const productsApi = {
   }),
   delete: (id: number) => request<void>(`/products/${id}`, { method: 'DELETE' }),
 };
-
-export { ApiError };

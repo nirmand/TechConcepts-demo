@@ -30,11 +30,14 @@ export default function ProductsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-  const [pRes, cRes] = await Promise.all([productsApi.list(), categoriesApi.list()]);
-  setProducts(pRes.items as Product[]);
-      setCategories(cRes.items);
-    } catch {
+      const [pRes, cRes] = await Promise.all([productsApi.list(), categoriesApi.list()]);
+      setProducts(pRes.items || []);
+      setCategories(cRes.items || []);
+    } catch (err) {
+      console.error('Failed to load products:', err);
       error('Failed to load products');
+      setProducts([]);
+      setCategories([]);
     } finally {
       setLoading(false);
     }
@@ -70,7 +73,7 @@ export default function ProductsPage() {
     } catch (err) {
       const apiErr = err as ApiError;
       let message = 'Operation failed';
-      const details = apiErr.details as unknown;
+      const details = apiErr.details;
       if (Array.isArray(details) && details.length > 0) {
         const first = details[0] as Record<string, unknown>;
         const maybeMsg = (first.errorMessage || first.message) as string | undefined;

@@ -130,8 +130,8 @@ public static class ServiceCollectionExtensions
             {
                 policy.WithOrigins(corsOrigins)
                       .AllowAnyMethod()
-                      .AllowAnyHeader();
-                      //.AllowCredentials();
+                      .AllowAnyHeader()
+                      .AllowCredentials();
             });
         });
 

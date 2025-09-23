@@ -8,6 +8,7 @@ import { Input } from '@/components/Input';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/components/ToastProvider';
 import { format } from 'date-fns';
+import { toLocalDate } from '@/lib/date';
 
 interface CategoryFormState {
   productCategoryName: string;
@@ -98,7 +99,10 @@ export default function CategoriesPage() {
 
   const columns: Column<ProductCategory>[] = [
     { key: 'productCategoryName', header: 'Name' },
-    { key: 'createdAt', header: 'Created', render: r => r.createdAt ? format(new Date(r.createdAt), 'PP p') : '—' },
+    { key: 'createdAt', header: 'Created', render: r => {
+      const d = toLocalDate(r.createdAt);
+      return d ? format(d, 'PP p') : '—';
+    } },
   ];
 
   return (

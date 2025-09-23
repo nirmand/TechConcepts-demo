@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { productsApi, Product, ApiError } from '@/lib/api';
 import { DataTable, Column } from '@/components/DataTable';
 import { format } from 'date-fns';
+import { toLocalDate } from '@/lib/date';
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -35,16 +36,13 @@ export default function Home() {
       header: 'Category', 
       render: (row) => row.productCategoryName || '—' 
     },
-    { 
-      key: 'createdAt', 
-      header: 'Created', 
+    {
+      key: 'createdAt',
+      header: 'Created',
       render: (row) => {
-        if (!row.createdAt) return '—';
-        try {
-          return format(new Date(row.createdAt), 'PP p');
-        } catch {
-          return 'Invalid date';
-        }
+        const d = toLocalDate(row.createdAt);
+        if (!d) return '—';
+        try { return format(d, 'PP p'); } catch { return 'Invalid date'; }
       }
     },
   ];

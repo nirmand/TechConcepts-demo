@@ -4,6 +4,8 @@ export interface ProductCategory {
   id: number;
   productCategoryName: string;
   createdAt?: string;
+  // backend returns CreatedDate => serialized as `createdDate` (camelCase)
+  createdDate?: string;
 }
 
 export interface Product {
@@ -12,6 +14,8 @@ export interface Product {
   productCategoryId: number;
   productCategoryName?: string;
   createdAt?: string;
+  // backend returns CreatedDate => serialized as `createdDate` (camelCase)
+  createdDate?: string;
 }
 
 export interface ApiListResponse<T> {
@@ -86,7 +90,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 export const categoriesApi = {
   list: async () => {
     const response = await request<ApiCategoriesResponse>('/productCategories');
-    return { items: response.productCategories, totalCount: response.totalCount };
+    // normalize createdDate -> createdAt for frontend convenience
+    const items = (response.productCategories || []).map(p => ({ ...p, createdAt: (p as any).createdAt ?? (p as any).createdDate }));
+    return { items, totalCount: response.totalCount };
   },
   get: (id: number) => request<ProductCategory>(`/productCategories/${id}`),
   create: (data: { productCategoryName: string }) => request<ProductCategory>('/productCategories', {
@@ -104,16 +110,24 @@ export const categoriesApi = {
 export const productsApi = {
   list: async () => {
     const response = await request<ApiProductsResponse>('/products');
-    return { items: response.products, totalCount: response.totalCount };
+    // normalize createdDate -> createdAt so UI can consistently read `createdAt`
+    const items = (response.products || []).map(p => ({ ...p, createdAt: (p as any).createdAt ?? (p as any).createdDate }));
+    return { items, totalCount: response.totalCount };
   },
-  get: (id: number) => request<Product>(`/products/${id}`),
+  get: async (id: number) => {
+    const res = await request<Product>(`/products/${id}`);
+    return { ...res, createdAt: (res as any).createdAt ?? (res as any).createdDate } as Product;
+  },
   create: (data: { productName: string; productCategoryId: number }) => request<Product>('/products', {
     method: 'POST',
     body: JSON.stringify(data),
   }),
-  update: (id: number, data: { productName: string; productCategoryId: number }) => request<Product>(`/products/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  }),
+  update: async (id: number, data: { productName: string; productCategoryId: number }) => {
+    const res = await request<Product>(`/products/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return { ...res, createdAt: (res as any).createdAt ?? (res as any).createdDate } as Product;
+  },
   delete: (id: number) => request<void>(`/products/${id}`, { method: 'DELETE' }),
 };

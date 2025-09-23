@@ -19,6 +19,16 @@ export interface ApiListResponse<T> {
   totalCount: number;
 }
 
+export interface ApiCategoriesResponse {
+  productCategories: ProductCategory[];
+  totalCount: number;
+}
+
+export interface ApiProductsResponse {
+  products: Product[];
+  totalCount: number;
+}
+
 export interface ApiErrorDetail {
   field?: string;
   message?: string;
@@ -52,7 +62,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     });
     
     if (!res.ok) {
-      let details: unknown = undefined;
+      let details: ApiErrorDetail[] | Record<string, unknown> | undefined = undefined;
       try { 
         details = await res.json(); 
       } catch { 
@@ -74,7 +84,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 // Product Categories
 export const categoriesApi = {
-  list: () => request<ApiListResponse<ProductCategory>>('/productCategories'),
+  list: async () => {
+    const response = await request<ApiCategoriesResponse>('/productCategories');
+    return { items: response.productCategories, totalCount: response.totalCount };
+  },
   get: (id: number) => request<ProductCategory>(`/productCategories/${id}`),
   create: (data: { productCategoryName: string }) => request<ProductCategory>('/productCategories', {
     method: 'POST',
@@ -89,7 +102,10 @@ export const categoriesApi = {
 
 // Products
 export const productsApi = {
-  list: () => request<ApiListResponse<Product>>('/products'),
+  list: async () => {
+    const response = await request<ApiProductsResponse>('/products');
+    return { items: response.products, totalCount: response.totalCount };
+  },
   get: (id: number) => request<Product>(`/products/${id}`),
   create: (data: { productName: string; productCategoryId: number }) => request<Product>('/products', {
     method: 'POST',

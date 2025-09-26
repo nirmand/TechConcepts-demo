@@ -1,12 +1,14 @@
 "use client";
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { categoriesApi, ProductCategory, ApiError } from '@/lib/api';
-import { DataTable, Column } from '@/components/DataTable';
+import { InfiniteScrollTable } from '@/components/InfiniteScrollTable';
+import { Column } from '@/components/DataTable';
 import { Button } from '@/components/Button';
 import { Modal } from '@/components/Modal';
 import { Input } from '@/components/Input';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/components/ToastProvider';
+import { useInfiniteCategoriesFlat } from '@/hooks/useInfiniteCategories';
 import { format } from 'date-fns';
 import { toLocalDate } from '@/lib/date';
 
@@ -16,8 +18,6 @@ interface CategoryFormState {
 
 export default function CategoriesPage() {
   const { success, error } = useToast();
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -25,21 +25,39 @@ export default function CategoriesPage() {
   const [current, setCurrent] = useState<ProductCategory | null>(null);
   const [form, setForm] = useState<CategoryFormState>({ productCategoryName: '' });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await categoriesApi.list();
-      setCategories(res.items || []);
-    } catch (err) {
-      console.error('Failed to load categories:', err);
-      error('Failed to load categories');
-      setCategories([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [error]);
+  // Use React Query infinite scroll hook
+  const {
+    categories,
+    isLoading,
+    error: loadError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteCategoriesFlat({ pageSize: 20 });
 
-  useEffect(() => { load(); }, [load]);
+  // Create refs for intersection observer
+  const observerRef = useRef<HTMLDivElement>(null);
+  
+  // Auto-fetch next page when reaching the bottom
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const openCreate = () => {
     setCurrent(null);
@@ -63,7 +81,7 @@ export default function CategoriesPage() {
         success('Category created');
       }
       setModalOpen(false);
-      load();
+      refetch();
     } catch (err) {
       const apiErr = err as ApiError;
       let message = 'Operation failed';
@@ -89,7 +107,7 @@ export default function CategoriesPage() {
       await categoriesApi.delete(current.id);
       success('Category deleted');
       setDeleteOpen(false);
-      load();
+      refetch();
     } catch {
       error('Delete failed');
     } finally {
@@ -111,13 +129,23 @@ export default function CategoriesPage() {
         <h1 className="text-xl font-semibold tracking-tight">Product Categories</h1>
         <Button onClick={openCreate}>New Category</Button>
       </div>
-      <DataTable
+      <InfiniteScrollTable
         data={categories}
         columns={columns}
-        loading={loading}
+        loading={isLoading}
+        loadingMore={isFetchingNextPage}
+        error={loadError?.message || null}
+        hasMore={hasNextPage}
         onEdit={openEdit}
         onDelete={confirmDelete}
+        onRetry={() => refetch()}
+        observerRef={(node: HTMLDivElement | null) => {
+          if (node) observerRef.current = node;
+        }}
+        emptyMessage="No categories found. Click 'New Category' to create your first category."
       />
+      {/* Invisible div for intersection observer */}
+      {hasNextPage && <div ref={observerRef} className="h-4" />}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={current ? 'Edit Category' : 'New Category'}>
         <form onSubmit={onSubmit} className="space-y-4">

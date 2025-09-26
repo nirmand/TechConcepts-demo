@@ -1,13 +1,15 @@
 "use client";
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { productsApi, categoriesApi, Product, ProductCategory, ApiError } from '@/lib/api';
-import { DataTable, Column } from '@/components/DataTable';
+import { InfiniteScrollTable } from '@/components/InfiniteScrollTable';
+import { Column } from '@/components/DataTable';
 import { Button } from '@/components/Button';
 import { Modal } from '@/components/Modal';
 import { Input } from '@/components/Input';
 import { Select } from '@/components/Select';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/components/ToastProvider';
+import { useInfiniteProductsFlat } from '@/hooks/useInfiniteProducts';
 import { format } from 'date-fns';
 import { toLocalDate } from '@/lib/date';
 
@@ -18,9 +20,7 @@ interface ProductFormState {
 
 export default function ProductsPage() {
   const { success, error } = useToast();
-  const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -28,23 +28,54 @@ export default function ProductsPage() {
   const [current, setCurrent] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductFormState>({ productName: '', productCategoryId: '' });
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Use React Query infinite scroll hook
+  const {
+    products,
+    isLoading,
+    error: loadError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteProductsFlat({ pageSize: 20 });
+
+  // Create refs for intersection observer
+  const observerRef = useRef<HTMLDivElement>(null);
+  
+  // Auto-fetch next page when reaching the bottom
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Load categories separately (they're needed for the form dropdown)
+  const loadCategories = useCallback(async () => {
     try {
-      const [pRes, cRes] = await Promise.all([productsApi.list(), categoriesApi.list()]);
-      setProducts(pRes.items || []);
+      const cRes = await categoriesApi.list();
       setCategories(cRes.items || []);
     } catch (err) {
-      console.error('Failed to load products:', err);
-      error('Failed to load products');
-      setProducts([]);
-      setCategories([]);
-    } finally {
-      setLoading(false);
+      console.error('Failed to load categories:', err);
+      error('Failed to load categories');
     }
   }, [error]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { 
+    loadCategories();
+  }, [loadCategories]);
 
   const openCreate = () => {
     setCurrent(null);
@@ -70,7 +101,7 @@ export default function ProductsPage() {
         success('Product created');
       }
       setModalOpen(false);
-      load();
+      refetch();
     } catch (err) {
       const apiErr = err as ApiError;
       let message = 'Operation failed';
@@ -96,7 +127,7 @@ export default function ProductsPage() {
       await productsApi.delete(current.id);
       success('Product deleted');
       setDeleteOpen(false);
-      load();
+      refetch();
     } catch {
       error('Delete failed');
     } finally {
@@ -119,13 +150,23 @@ export default function ProductsPage() {
         <h1 className="text-xl font-semibold tracking-tight">Products</h1>
         <Button onClick={openCreate}>New Product</Button>
       </div>
-      <DataTable
+      <InfiniteScrollTable
         data={products}
         columns={columns}
-        loading={loading}
+        loading={isLoading}
+        loadingMore={isFetchingNextPage}
+        error={loadError?.message || null}
+        hasMore={hasNextPage}
         onEdit={openEdit}
         onDelete={confirmDelete}
+        onRetry={() => refetch()}
+        observerRef={(node: HTMLDivElement | null) => {
+          if (node) observerRef.current = node;
+        }}
+        emptyMessage="No products found. Click 'New Product' to create your first product."
       />
+      {/* Invisible div for intersection observer */}
+      {hasNextPage && <div ref={observerRef} className="h-4" />}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={current ? 'Edit Product' : 'New Product'}>
         <form onSubmit={onSubmit} className="space-y-4">

@@ -6,6 +6,7 @@ using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
 using ProductCatalog.Application.Queries;
 using ProductCatalog.Application.Validators;
+using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 
 namespace ProductCatalog.API.Controllers;
@@ -39,17 +40,21 @@ public class ProductsController : ControllerBase
     }
 
     /// <summary>
-    /// Get all products
+    /// Get all products with optional pagination
     /// </summary>
+    /// <param name="page">Page number (1-based, default: 1)</param>
+    /// <param name="pageSize">Number of items per page (1-100, default: 20)</param>
     [HttpGet]
-    public async Task<ActionResult<GetProductsResponse>> GetProducts()
+    public async Task<ActionResult<GetProductsResponse>> GetProducts([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        _logger.LogInformation("GetProducts requested by user: {UserId}", _userId);
+        _logger.LogInformation("GetProducts requested by user: {UserId} with page: {Page}, pageSize: {PageSize}", _userId, page, pageSize);
         
-        var query = new GetAllProductsQuery();
+        var pagination = new PaginationRequest(page, pageSize);
+        var query = new GetAllProductsQuery(pagination);
         var result = await _sender.Send(query);
         
-        _logger.LogInformation("GetProducts completed successfully, returned {Count} products", result.TotalCount);
+        _logger.LogInformation("GetProducts completed successfully, returned {Count} of {TotalCount} products for page {Page}", 
+            result.Products.Count(), result.TotalCount, result.Page);
         return Ok(result);
     }
 
@@ -69,19 +74,23 @@ public class ProductsController : ControllerBase
     }
 
     /// <summary>
-    /// Get products by productCategory ID
+    /// Get products by productCategory ID with optional pagination
     /// </summary>
+    /// <param name="productCategoryId">Product category ID</param>
+    /// <param name="page">Page number (1-based, default: 1)</param>
+    /// <param name="pageSize">Number of items per page (1-100, default: 20)</param>
     [HttpGet("by-productCategory/{productCategoryId}")]
-    public async Task<ActionResult<GetProductsResponse>> GetProductsByProductCategory(int productCategoryId)
+    public async Task<ActionResult<GetProductsResponse>> GetProductsByProductCategory(int productCategoryId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        _logger.LogInformation("GetProductsByProductCategory requested for ProductCategory ID: {ProductCategoryId} by user: {UserId}", 
-            productCategoryId, _userId);
+        _logger.LogInformation("GetProductsByProductCategory requested for ProductCategory ID: {ProductCategoryId} by user: {UserId} with page: {Page}, pageSize: {PageSize}", 
+            productCategoryId, _userId, page, pageSize);
         
-        var query = new GetProductsByProductCategoryIdQuery(productCategoryId);
+        var pagination = new PaginationRequest(page, pageSize);
+        var query = new GetProductsByProductCategoryIdQuery(productCategoryId, pagination);
         var result = await _sender.Send(query);
         
-        _logger.LogInformation("GetProductsByProductCategory completed successfully for ProductCategory ID: {ProductCategoryId}, returned {Count} products", 
-            productCategoryId, result.TotalCount);
+        _logger.LogInformation("GetProductsByProductCategory completed successfully for ProductCategory ID: {ProductCategoryId}, returned {Count} of {TotalCount} products for page {Page}", 
+            productCategoryId, result.Products.Count(), result.TotalCount, result.Page);
         return Ok(result);
     }
 

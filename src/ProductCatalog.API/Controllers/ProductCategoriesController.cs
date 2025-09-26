@@ -6,6 +6,7 @@ using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
 using ProductCatalog.Application.Queries;
 using ProductCatalog.Application.Validators;
+using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 
 namespace ProductCatalog.API.Controllers;
@@ -39,18 +40,23 @@ public class ProductCategoriesController : ControllerBase
     }
 
     /// <summary>
-    /// Get all productCategories
+    /// Get all productCategories with optional pagination
     /// </summary>
+    /// <param name="includeProducts">Include related products (default: false)</param>
+    /// <param name="page">Page number (1-based, default: 1)</param>
+    /// <param name="pageSize">Number of items per page (1-100, default: 20)</param>
     [HttpGet]
-    public async Task<ActionResult<GetProductCategoriesResponse>> GetProductCategories([FromQuery] bool includeProducts = false)
+    public async Task<ActionResult<GetProductCategoriesResponse>> GetProductCategories([FromQuery] bool includeProducts = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        _logger.LogInformation("GetProductCategories requested with IncludeProducts: {IncludeProducts}, User: {UserId}", 
-            includeProducts, _userId);
+        _logger.LogInformation("GetProductCategories requested with IncludeProducts: {IncludeProducts}, User: {UserId}, page: {Page}, pageSize: {PageSize}", 
+            includeProducts, _userId, page, pageSize);
             
-        var query = new GetAllProductCategoriesQuery(includeProducts);
+        var pagination = new PaginationRequest(page, pageSize);
+        var query = new GetAllProductCategoriesQuery(includeProducts, pagination);
         var result = await _sender.Send(query);
         
-        _logger.LogInformation("GetProductCategories completed successfully, returned {Count} categories", result.TotalCount);
+        _logger.LogInformation("GetProductCategories completed successfully, returned {Count} of {TotalCount} categories for page {Page}", 
+            result.ProductCategories.Count(), result.TotalCount, result.Page);
         return Ok(result);
     }
 

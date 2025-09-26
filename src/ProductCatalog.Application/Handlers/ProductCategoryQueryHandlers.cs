@@ -34,21 +34,66 @@ public class GetAllProductCategoriesQueryHandler : IQueryHandler<GetAllProductCa
         
         try
         {
-            _logger.LogOperationStart<ProductCategory>(logContext, "Retrieving all product categories with IncludeProducts: {IncludeProducts}", request.IncludeProducts);
+            _logger.LogOperationStart<ProductCategory>(logContext, "Retrieving product categories with IncludeProducts: {IncludeProducts}, Pagination: {UsePagination}", 
+                request.IncludeProducts, request.Pagination != null);
 
-            var productCategories = request.IncludeProducts
-                ? await _productCategoryRepository.GetProductCategoriesWithProductsAsync(cancellationToken)
-                : await _productCategoryRepository.GetAllAsync(cancellationToken);
-
-            var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(productCategories);
-
-            _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved {Count} product categories", productCategories.Count());
-
-            return new GetProductCategoriesResponse
+            if (request.Pagination != null)
             {
-                ProductCategories = productCategoryDtos,
-                TotalCount = productCategories.Count()
-            };
+                // Use pagination
+                if (request.IncludeProducts)
+                {
+                    var pagedResult = await _productCategoryRepository.GetPagedProductCategoriesWithProductsAsync(request.Pagination, cancellationToken);
+                    var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(pagedResult.Items);
+
+                    _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved {Count} of {TotalCount} product categories with products for page {Page}", 
+                        pagedResult.Count, pagedResult.TotalCount, pagedResult.Page);
+
+                    return new GetProductCategoriesResponse
+                    {
+                        ProductCategories = productCategoryDtos,
+                        TotalCount = pagedResult.TotalCount,
+                        Page = pagedResult.Page,
+                        PageSize = pagedResult.PageSize,
+                        HasNextPage = pagedResult.HasNextPage,
+                        HasPreviousPage = pagedResult.HasPreviousPage
+                    };
+                }
+                else
+                {
+                    var pagedResult = await _productCategoryRepository.GetPagedAsync(request.Pagination, cancellationToken);
+                    var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(pagedResult.Items);
+
+                    _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved {Count} of {TotalCount} product categories for page {Page}", 
+                        pagedResult.Count, pagedResult.TotalCount, pagedResult.Page);
+
+                    return new GetProductCategoriesResponse
+                    {
+                        ProductCategories = productCategoryDtos,
+                        TotalCount = pagedResult.TotalCount,
+                        Page = pagedResult.Page,
+                        PageSize = pagedResult.PageSize,
+                        HasNextPage = pagedResult.HasNextPage,
+                        HasPreviousPage = pagedResult.HasPreviousPage
+                    };
+                }
+            }
+            else
+            {
+                // Get all categories (backward compatibility)
+                var productCategories = request.IncludeProducts
+                    ? await _productCategoryRepository.GetProductCategoriesWithProductsAsync(cancellationToken)
+                    : await _productCategoryRepository.GetAllAsync(cancellationToken);
+
+                var productCategoryDtos = _mapper.Map<IEnumerable<GetProductCategoryResponse>>(productCategories);
+
+                _logger.LogOperationSuccess<ProductCategory>(logContext, "Successfully retrieved {Count} product categories", productCategories.Count());
+
+                return new GetProductCategoriesResponse
+                {
+                    ProductCategories = productCategoryDtos,
+                    TotalCount = productCategories.Count()
+                };
+            }
         }
         catch (Exception ex)
         {

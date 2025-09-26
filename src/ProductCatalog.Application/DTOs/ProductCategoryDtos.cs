@@ -37,4 +37,8 @@ public class GetProductCategoriesResponse
 {
     public IEnumerable<GetProductCategoryResponse> ProductCategories { get; set; } = Enumerable.Empty<GetProductCategoryResponse>();
     public int TotalCount { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+    public bool HasNextPage { get; set; }
+    public bool HasPreviousPage { get; set; }
 }

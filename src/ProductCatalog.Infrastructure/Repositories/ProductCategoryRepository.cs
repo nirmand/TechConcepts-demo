@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ProductCatalog.Domain.Entities;
 using ProductCatalog.Domain.Repositories;
 using ProductCatalog.Infrastructure.Data;
+using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 
 namespace ProductCatalog.Infrastructure.Repositories;
@@ -51,6 +52,39 @@ public class ProductCategoryRepository : BaseRepository<ProductCategory>, IProdu
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error fetching ProductCategories with Products");
+            throw;
+        }
+    }
+
+    public async Task<PagedResult<ProductCategory>> GetPagedProductCategoriesWithProductsAsync(PaginationRequest pagination, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Fetching paged ProductCategories with Products - Page: {Page}, PageSize: {PageSize}", 
+                pagination.Page, pagination.PageSize);
+
+            var query = DbSet.Include(s => s.Products);
+            var totalCount = await query.CountAsync(cancellationToken);
+            
+            if (totalCount == 0)
+            {
+                _logger.LogDebug("No ProductCategories found");
+                return PagedResult<ProductCategory>.Empty(pagination);
+            }
+
+            var categories = await query
+                .Skip(pagination.Skip)
+                .Take(pagination.Take)
+                .ToListAsync(cancellationToken);
+
+            _logger.LogDebug("Successfully retrieved {Count} of {TotalCount} ProductCategories with Products for page {Page}", 
+                categories.Count, totalCount, pagination.Page);
+
+            return PagedResult<ProductCategory>.Create(categories, totalCount, pagination);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching paged ProductCategories with Products");
             throw;
         }
     }

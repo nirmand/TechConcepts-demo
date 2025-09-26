@@ -9,6 +9,7 @@ namespace ProductCatalog.Domain.Repositories;
 public interface IProductRepository : IRepository<Product>
 {
     Task<IEnumerable<Product>> GetByProductCategoryIdAsync(int productCategoryId, CancellationToken cancellationToken = default);
+    Task<PagedResult<Product>> GetPagedByProductCategoryIdAsync(int productCategoryId, PaginationRequest pagination, CancellationToken cancellationToken = default);
     Task<Product?> GetByNameAndProductCategoryAsync(string productName, int productCategoryId, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAndProductCategoryAsync(string productName, int productCategoryId, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAndProductCategoryAsync(string productName, int productCategoryId, int excludeId, CancellationToken cancellationToken = default);

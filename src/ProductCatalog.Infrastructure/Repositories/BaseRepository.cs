@@ -60,6 +60,38 @@ public abstract class BaseRepository<T> : IRepository<T> where T : BaseEntity
         }
     }
 
+    public virtual async Task<PagedResult<T>> GetPagedAsync(PaginationRequest pagination, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Fetching paged {EntityType} entities - Page: {Page}, PageSize: {PageSize}", 
+                typeof(T).Name, pagination.Page, pagination.PageSize);
+
+            var totalCount = await DbSet.CountAsync(cancellationToken);
+            
+            if (totalCount == 0)
+            {
+                _logger.LogDebug("No {EntityType} entities found", typeof(T).Name);
+                return PagedResult<T>.Empty(pagination);
+            }
+
+            var entities = await DbSet
+                .Skip(pagination.Skip)
+                .Take(pagination.Take)
+                .ToListAsync(cancellationToken);
+
+            _logger.LogDebug("Successfully retrieved {Count} of {TotalCount} {EntityType} entities for page {Page}", 
+                entities.Count, totalCount, typeof(T).Name, pagination.Page);
+
+            return PagedResult<T>.Create(entities, totalCount, pagination);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching paged {EntityType} entities", typeof(T).Name);
+            throw;
+        }
+    }
+
     public virtual async Task<T> AddAsync(T entity, CancellationToken cancellationToken = default)
     {
         try

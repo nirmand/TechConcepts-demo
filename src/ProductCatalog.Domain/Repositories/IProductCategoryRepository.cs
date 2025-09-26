@@ -10,6 +10,7 @@ public interface IProductCategoryRepository : IRepository<ProductCategory>
 {
     Task<ProductCategory?> GetByNameAsync(string productCategoryName, CancellationToken cancellationToken = default);
     Task<IEnumerable<ProductCategory>> GetProductCategoriesWithProductsAsync(CancellationToken cancellationToken = default);
+    Task<PagedResult<ProductCategory>> GetPagedProductCategoriesWithProductsAsync(PaginationRequest pagination, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAsync(string productCategoryName, CancellationToken cancellationToken = default);
     Task<bool> ExistsByNameAsync(string productCategoryName, int excludeId, CancellationToken cancellationToken = default);
 }

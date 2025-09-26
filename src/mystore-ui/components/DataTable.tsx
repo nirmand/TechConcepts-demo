@@ -155,4 +155,4 @@ export const DataTable = <T extends { id: number | string }>({
 }
 
 // Add display name for debugging
-(DataTable as any).displayName = 'DataTable';
+(DataTable as unknown as { displayName: string }).displayName = 'DataTable';

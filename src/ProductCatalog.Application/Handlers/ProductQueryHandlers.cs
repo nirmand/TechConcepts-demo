@@ -34,18 +34,42 @@ public class GetAllProductsQueryHandler : IQueryHandler<GetAllProductsQuery, Get
         
         try
         {
-            _logger.LogOperationStart<Product>(logContext, "Retrieving all products");
+            _logger.LogOperationStart<Product>(logContext, "Retrieving products with pagination: {UsePagination}", 
+                request.Pagination != null);
 
-            var products = await _productRepository.GetAllAsync(cancellationToken);
-            var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
-
-            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products", products.Count());
-
-            return new GetProductsResponse
+            if (request.Pagination != null)
             {
-                Products = productDtos,
-                TotalCount = products.Count()
-            };
+                // Use pagination
+                var pagedResult = await _productRepository.GetPagedAsync(request.Pagination, cancellationToken);
+                var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(pagedResult.Items);
+
+                _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} of {TotalCount} products for page {Page}", 
+                    pagedResult.Count, pagedResult.TotalCount, pagedResult.Page);
+
+                return new GetProductsResponse
+                {
+                    Products = productDtos,
+                    TotalCount = pagedResult.TotalCount,
+                    Page = pagedResult.Page,
+                    PageSize = pagedResult.PageSize,
+                    HasNextPage = pagedResult.HasNextPage,
+                    HasPreviousPage = pagedResult.HasPreviousPage
+                };
+            }
+            else
+            {
+                // Get all products (backward compatibility)
+                var products = await _productRepository.GetAllAsync(cancellationToken);
+                var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
+
+                _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products", products.Count());
+
+                return new GetProductsResponse
+                {
+                    Products = productDtos,
+                    TotalCount = products.Count()
+                };
+            }
         }
         catch (Exception ex)
         {
@@ -127,18 +151,42 @@ public class GetProductsByProductCategoryIdQueryHandler : IQueryHandler<GetProdu
         
         try
         {
-            _logger.LogOperationStart<Product>(logContext, "Retrieving products for ProductCategory ID: {ProductCategoryId}", request.ProductCategoryId);
+            _logger.LogOperationStart<Product>(logContext, "Retrieving products for ProductCategory ID: {ProductCategoryId} with pagination: {UsePagination}", 
+                request.ProductCategoryId, request.Pagination != null);
 
-            var products = await _productRepository.GetByProductCategoryIdAsync(request.ProductCategoryId, cancellationToken);
-            var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
-
-            _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products for ProductCategory ID: {ProductCategoryId}", products.Count(), request.ProductCategoryId);
-
-            return new GetProductsResponse
+            if (request.Pagination != null)
             {
-                Products = productDtos,
-                TotalCount = products.Count()
-            };
+                // Use pagination
+                var pagedResult = await _productRepository.GetPagedByProductCategoryIdAsync(request.ProductCategoryId, request.Pagination, cancellationToken);
+                var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(pagedResult.Items);
+
+                _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} of {TotalCount} products for ProductCategory ID: {ProductCategoryId}, page {Page}", 
+                    pagedResult.Count, pagedResult.TotalCount, request.ProductCategoryId, pagedResult.Page);
+
+                return new GetProductsResponse
+                {
+                    Products = productDtos,
+                    TotalCount = pagedResult.TotalCount,
+                    Page = pagedResult.Page,
+                    PageSize = pagedResult.PageSize,
+                    HasNextPage = pagedResult.HasNextPage,
+                    HasPreviousPage = pagedResult.HasPreviousPage
+                };
+            }
+            else
+            {
+                // Get all products for category (backward compatibility)
+                var products = await _productRepository.GetByProductCategoryIdAsync(request.ProductCategoryId, cancellationToken);
+                var productDtos = _mapper.Map<IEnumerable<GetProductResponse>>(products);
+
+                _logger.LogOperationSuccess<Product>(logContext, "Successfully retrieved {Count} products for ProductCategory ID: {ProductCategoryId}", products.Count(), request.ProductCategoryId);
+
+                return new GetProductsResponse
+                {
+                    Products = productDtos,
+                    TotalCount = products.Count()
+                };
+            }
         }
         catch (Exception ex)
         {

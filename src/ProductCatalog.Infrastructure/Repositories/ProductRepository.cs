@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ProductCatalog.Domain.Entities;
 using ProductCatalog.Domain.Repositories;
 using ProductCatalog.Infrastructure.Data;
+using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 
 namespace ProductCatalog.Infrastructure.Repositories;
@@ -29,6 +30,39 @@ public class ProductRepository : BaseRepository<Product>, IProductRepository
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error fetching Products by ProductCategory ID: {ProductCategoryId}", productCategoryId);
+            throw;
+        }
+    }
+
+    public async Task<PagedResult<Product>> GetPagedByProductCategoryIdAsync(int productCategoryId, PaginationRequest pagination, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Fetching paged Products by ProductCategory ID: {ProductCategoryId} - Page: {Page}, PageSize: {PageSize}", 
+                productCategoryId, pagination.Page, pagination.PageSize);
+
+            var query = DbSet.Where(t => t.ProductCategoryId == productCategoryId);
+            var totalCount = await query.CountAsync(cancellationToken);
+            
+            if (totalCount == 0)
+            {
+                _logger.LogDebug("No Products found for ProductCategory ID: {ProductCategoryId}", productCategoryId);
+                return PagedResult<Product>.Empty(pagination);
+            }
+
+            var products = await query
+                .Skip(pagination.Skip)
+                .Take(pagination.Take)
+                .ToListAsync(cancellationToken);
+
+            _logger.LogDebug("Successfully retrieved {Count} of {TotalCount} Products for ProductCategory ID: {ProductCategoryId}, page {Page}", 
+                products.Count, totalCount, productCategoryId, pagination.Page);
+
+            return PagedResult<Product>.Create(products, totalCount, pagination);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching paged Products by ProductCategory ID: {ProductCategoryId}", productCategoryId);
             throw;
         }
     }

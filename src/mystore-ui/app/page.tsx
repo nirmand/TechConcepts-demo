@@ -1,33 +1,46 @@
 "use client";
-import React, { useEffect, useState, useCallback } from 'react';
-import { productsApi, Product, ApiError } from '@/lib/api';
-import { DataTable, Column } from '@/components/DataTable';
+import React, { useRef, useEffect } from 'react';
+import { Product } from '@/lib/api';
+import { InfiniteScrollTable } from '@/components/InfiniteScrollTable';
+import { Column } from '@/components/DataTable';
+import { useInfiniteProductsFlat } from '@/hooks/useInfiniteProducts';
 import { format } from 'date-fns';
 import { toLocalDate } from '@/lib/date';
 
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Use React Query infinite scroll hook
+  const {
+    products,
+    isLoading,
+    error,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteProductsFlat({ pageSize: 20 });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await productsApi.list();
-      setProducts(res.items || []);
-    } catch (err) {
-      console.error('Failed to load products:', err);
-      setError(err instanceof ApiError ? err.message : 'Failed to load products');
-      setProducts([]); // Ensure products is always an array
-    } finally {
-      setLoading(false);
+  // Create refs for intersection observer
+  const observerRef = useRef<HTMLDivElement>(null);
+  
+  // Auto-fetch next page when reaching the bottom
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
     }
-  }, []);
 
-  useEffect(() => { 
-    load(); 
-  }, [load]);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const columns: Column<Product>[] = [
     { key: 'productName', header: 'Name' },
@@ -47,35 +60,26 @@ export default function Home() {
     },
   ];
 
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-xl font-semibold tracking-tight">Latest Products</h1>
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <div className="text-sm text-red-800">
-            <strong>Error:</strong> {error}
-          </div>
-          <button 
-            onClick={load}
-            className="mt-2 rounded bg-red-100 px-3 py-1 text-sm font-medium text-red-800 hover:bg-red-200"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-semibold tracking-tight">Latest Products</h1>
-      <DataTable 
+      <InfiniteScrollTable 
         data={products} 
         columns={columns} 
-        loading={loading}
+        loading={isLoading}
+        loadingMore={isFetchingNextPage}
+        error={error?.message || null}
+        hasMore={hasNextPage}
+        onRetry={() => refetch()}
+        observerRef={(node: HTMLDivElement | null) => {
+          if (node) observerRef.current = node;
+        }}
         emptyMessage="No products available yet."
+        errorMessage="Failed to load products"
         aria-label="Latest products list"
       />
+      {/* Invisible div for intersection observer */}
+      {hasNextPage && <div ref={observerRef} className="h-4" />}
     </div>
   );
 }

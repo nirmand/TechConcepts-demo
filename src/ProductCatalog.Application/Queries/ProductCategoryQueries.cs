@@ -9,10 +9,12 @@ namespace ProductCatalog.Application.Queries;
 public class GetAllProductCategoriesQuery : IQuery<GetProductCategoriesResponse>
 {
     public bool IncludeProducts { get; }
+    public PaginationRequest? Pagination { get; }
 
-    public GetAllProductCategoriesQuery(bool includeProducts = false)
+    public GetAllProductCategoriesQuery(bool includeProducts = false, PaginationRequest? pagination = null)
     {
         IncludeProducts = includeProducts;
+        Pagination = pagination;
     }
 }
 

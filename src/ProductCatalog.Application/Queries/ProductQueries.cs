@@ -8,9 +8,11 @@ namespace ProductCatalog.Application.Queries;
 /// </summary>
 public class GetAllProductsQuery : IQuery<GetProductsResponse>
 {
+    public PaginationRequest? Pagination { get; }
 
-    public GetAllProductsQuery()
+    public GetAllProductsQuery(PaginationRequest? pagination = null)
     {
+        Pagination = pagination;
     }
 }
 
@@ -33,10 +35,12 @@ public class GetProductByIdQuery : IQuery<GetProductResponse>
 public class GetProductsByProductCategoryIdQuery : IQuery<GetProductsResponse>
 {
     public int ProductCategoryId { get; }
+    public PaginationRequest? Pagination { get; }
 
-    public GetProductsByProductCategoryIdQuery(int productCategoryId)
+    public GetProductsByProductCategoryIdQuery(int productCategoryId, PaginationRequest? pagination = null)
     {
         ProductCategoryId = productCategoryId;
+        Pagination = pagination;
     }
 }
 

@@ -10,6 +10,7 @@ import { Select } from '@/components/Select';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/components/ToastProvider';
 import { useInfiniteProductsFlat } from '@/hooks/useInfiniteProducts';
+import { SCROLL_CONFIG } from '@/lib/config/pagination';
 import { format } from 'date-fns';
 import { toLocalDate } from '@/lib/date';
 
@@ -37,7 +38,7 @@ export default function ProductsPage() {
     isFetchingNextPage,
     fetchNextPage,
     refetch,
-  } = useInfiniteProductsFlat({ pageSize: 20 });
+  } = useInfiniteProductsFlat(); // Uses default page size from configuration
 
   // Create refs for intersection observer
   const observerRef = useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export default function ProductsPage() {
           fetchNextPage();
         }
       },
-      { threshold: 0.1 }
+      { threshold: SCROLL_CONFIG.INTERSECTION_THRESHOLD }
     );
 
     if (observerRef.current) {

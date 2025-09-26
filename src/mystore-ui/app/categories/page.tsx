@@ -9,6 +9,7 @@ import { Input } from '@/components/Input';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/components/ToastProvider';
 import { useInfiniteCategoriesFlat } from '@/hooks/useInfiniteCategories';
+import { SCROLL_CONFIG } from '@/lib/config/pagination';
 import { format } from 'date-fns';
 import { toLocalDate } from '@/lib/date';
 
@@ -34,7 +35,7 @@ export default function CategoriesPage() {
     isFetchingNextPage,
     fetchNextPage,
     refetch,
-  } = useInfiniteCategoriesFlat({ pageSize: 20 });
+  } = useInfiniteCategoriesFlat(); // Uses default page size from configuration
 
   // Create refs for intersection observer
   const observerRef = useRef<HTMLDivElement>(null);
@@ -49,7 +50,7 @@ export default function CategoriesPage() {
           fetchNextPage();
         }
       },
-      { threshold: 0.1 }
+      { threshold: SCROLL_CONFIG.INTERSECTION_THRESHOLD }
     );
 
     if (observerRef.current) {

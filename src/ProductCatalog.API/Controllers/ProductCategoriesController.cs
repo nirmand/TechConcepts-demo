@@ -2,10 +2,12 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
 using ProductCatalog.Application.Queries;
 using ProductCatalog.Application.Validators;
+using ProductCatalog.API.Configuration;
 using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 
@@ -23,6 +25,7 @@ public class ProductCategoriesController : ControllerBase
     private readonly IAddProductCategoryRequestValidator _addProductCategoryValidator;
     private readonly IUpdateProductCategoryRequestValidator _updateProductCategoryValidator;
     private readonly ILoggingService _logger;
+    private readonly PaginationOptions _paginationOptions;
     private readonly string _userId = String.Empty;
     
     public ProductCategoriesController(
@@ -30,12 +33,14 @@ public class ProductCategoriesController : ControllerBase
         ISender sender,
         IAddProductCategoryRequestValidator addProductCategoryValidator,
         IUpdateProductCategoryRequestValidator updateProductCategoryValidator,
-        ILoggingService logger)
+        ILoggingService logger,
+        IOptions<PaginationOptions> paginationOptions)
     {
         _sender = sender;
         _addProductCategoryValidator = addProductCategoryValidator;
         _updateProductCategoryValidator = updateProductCategoryValidator;
         _logger = logger;
+        _paginationOptions = paginationOptions.Value;
         _userId = httpContextAccessor.HttpContext?.User.FindFirstValue("http://schemas.microsoft.com/identity/claims/objectidentifier") ?? "unknown";
     }
 
@@ -44,14 +49,15 @@ public class ProductCategoriesController : ControllerBase
     /// </summary>
     /// <param name="includeProducts">Include related products (default: false)</param>
     /// <param name="page">Page number (1-based, default: 1)</param>
-    /// <param name="pageSize">Number of items per page (1-100, default: 20)</param>
+    /// <param name="pageSize">Number of items per page (validated against configured limits)</param>
     [HttpGet]
-    public async Task<ActionResult<GetProductCategoriesResponse>> GetProductCategories([FromQuery] bool includeProducts = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task<ActionResult<GetProductCategoriesResponse>> GetProductCategories([FromQuery] bool includeProducts = false, [FromQuery] int page = 1, [FromQuery] int? pageSize = null)
     {
+        var validatedPageSize = _paginationOptions.GetValidatedPageSize(pageSize);
         _logger.LogInformation("GetProductCategories requested with IncludeProducts: {IncludeProducts}, User: {UserId}, page: {Page}, pageSize: {PageSize}", 
-            includeProducts, _userId, page, pageSize);
+            includeProducts, _userId, page, validatedPageSize);
             
-        var pagination = new PaginationRequest(page, pageSize);
+        var pagination = new PaginationRequest(page, validatedPageSize);
         var query = new GetAllProductCategoriesQuery(includeProducts, pagination);
         var result = await _sender.Send(query);
         

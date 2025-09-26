@@ -2,10 +2,12 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using ProductCatalog.Application.Commands;
 using ProductCatalog.Application.DTOs;
 using ProductCatalog.Application.Queries;
 using ProductCatalog.Application.Validators;
+using ProductCatalog.API.Configuration;
 using SharedKernel.Application;
 using SharedKernel.Infrastructure.Logging;
 
@@ -23,6 +25,7 @@ public class ProductsController : ControllerBase
     private readonly IAddProductRequestValidator _addProductValidator;
     private readonly IUpdateProductRequestValidator _updateProductValidator;
     private readonly ILoggingService _logger;
+    private readonly PaginationOptions _paginationOptions;
     private readonly string _userId = String.Empty;
 
     public ProductsController(
@@ -30,12 +33,14 @@ public class ProductsController : ControllerBase
         ISender sender,
         IAddProductRequestValidator addProductValidator,
         IUpdateProductRequestValidator updateProductValidator,
-        ILoggingService logger)
+        ILoggingService logger,
+        IOptions<PaginationOptions> paginationOptions)
     {
         _sender = sender;
         _addProductValidator = addProductValidator;
         _updateProductValidator = updateProductValidator;
         _logger = logger;
+        _paginationOptions = paginationOptions.Value;
         _userId = httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
     }
 
@@ -43,13 +48,14 @@ public class ProductsController : ControllerBase
     /// Get all products with optional pagination
     /// </summary>
     /// <param name="page">Page number (1-based, default: 1)</param>
-    /// <param name="pageSize">Number of items per page (1-100, default: 20)</param>
+    /// <param name="pageSize">Number of items per page (validated against configured limits)</param>
     [HttpGet]
-    public async Task<ActionResult<GetProductsResponse>> GetProducts([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task<ActionResult<GetProductsResponse>> GetProducts([FromQuery] int page = 1, [FromQuery] int? pageSize = null)
     {
-        _logger.LogInformation("GetProducts requested by user: {UserId} with page: {Page}, pageSize: {PageSize}", _userId, page, pageSize);
+        var validatedPageSize = _paginationOptions.GetValidatedPageSize(pageSize);
+        _logger.LogInformation("GetProducts requested by user: {UserId} with page: {Page}, pageSize: {PageSize}", _userId, page, validatedPageSize);
         
-        var pagination = new PaginationRequest(page, pageSize);
+        var pagination = new PaginationRequest(page, validatedPageSize);
         var query = new GetAllProductsQuery(pagination);
         var result = await _sender.Send(query);
         

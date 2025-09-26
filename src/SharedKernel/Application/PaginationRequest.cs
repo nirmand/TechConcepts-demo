@@ -1,3 +1,5 @@
+using SharedKernel.Configuration;
+
 namespace SharedKernel.Application;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace SharedKernel.Application;
 public class PaginationRequest
 {
     private int _page = 1;
-    private int _pageSize = 20;
+    private int _pageSize = PaginationSettings.DefaultPageSize;
 
     /// <summary>
     /// Page number (1-based)
@@ -18,17 +20,12 @@ public class PaginationRequest
     }
 
     /// <summary>
-    /// Number of items per page (max 100)
+    /// Number of items per page (validated against configured limits)
     /// </summary>
     public int PageSize 
     { 
         get => _pageSize; 
-        set => _pageSize = value switch
-        {
-            < 1 => 20,
-            > 100 => 100,
-            _ => value
-        };
+        set => _pageSize = PaginationSettings.GetValidatedPageSize(value);
     }
 
     /// <summary>

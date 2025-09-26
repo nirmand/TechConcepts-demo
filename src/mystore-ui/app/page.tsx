@@ -4,6 +4,7 @@ import { Product } from '@/lib/api';
 import { InfiniteScrollTable } from '@/components/InfiniteScrollTable';
 import { Column } from '@/components/DataTable';
 import { useInfiniteProductsFlat } from '@/hooks/useInfiniteProducts';
+import { SCROLL_CONFIG } from '@/lib/config/pagination';
 import { format } from 'date-fns';
 import { toLocalDate } from '@/lib/date';
 
@@ -17,7 +18,7 @@ export default function Home() {
     isFetchingNextPage,
     fetchNextPage,
     refetch,
-  } = useInfiniteProductsFlat({ pageSize: 20 });
+  } = useInfiniteProductsFlat(); // Uses default page size from configuration
 
   // Create refs for intersection observer
   const observerRef = useRef<HTMLDivElement>(null);
@@ -32,7 +33,7 @@ export default function Home() {
           fetchNextPage();
         }
       },
-      { threshold: 0.1 }
+      { threshold: SCROLL_CONFIG.INTERSECTION_THRESHOLD }
     );
 
     if (observerRef.current) {

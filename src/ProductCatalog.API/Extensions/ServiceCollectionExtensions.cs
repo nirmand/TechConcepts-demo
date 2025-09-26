@@ -11,6 +11,7 @@ using ProductCatalog.Domain.Services;
 using ProductCatalog.Infrastructure.Data;
 using ProductCatalog.Infrastructure.Repositories;
 using ProductCatalog.Infrastructure.Services;
+using ProductCatalog.API.Configuration;
 using Serilog;
 using SharedKernel.Application;
 using SharedKernel.Application.Behaviors;
@@ -175,8 +176,11 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
     {
+        // Add configuration options
+        services.Configure<PaginationOptions>(configuration.GetSection(PaginationOptions.SectionName));
+        
         // Add repositories
         services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();

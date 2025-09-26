@@ -2,6 +2,11 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { productsApi, type Product } from '@/lib/api';
+import { 
+  getValidatedPageSize, 
+  shouldRetryNetworkError, 
+  QUERY_CONFIG 
+} from '@/lib/config/pagination';
 
 export interface InfiniteProductsOptions {
   pageSize?: number;
@@ -9,12 +14,13 @@ export interface InfiniteProductsOptions {
 }
 
 export function useInfiniteProducts(options: InfiniteProductsOptions = {}) {
-  const { pageSize = 20, enabled = true } = options;
+  const { pageSize, enabled = true } = options;
+  const validatedPageSize = getValidatedPageSize(pageSize);
 
   return useInfiniteQuery({
-    queryKey: ['products', { pageSize }],
+    queryKey: ['products', { pageSize: validatedPageSize }],
     queryFn: async ({ pageParam = 1 }) => {
-      const response = await productsApi.list(pageParam, pageSize);
+      const response = await productsApi.list(pageParam, validatedPageSize);
       return response;
     },
     initialPageParam: 1,
@@ -22,15 +28,10 @@ export function useInfiniteProducts(options: InfiniteProductsOptions = {}) {
       return lastPage.hasNextPage ? lastPage.page + 1 : undefined;
     },
     enabled,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: false,
-    retry: (failureCount, error) => {
-      // Retry up to 2 times for network errors
-      if (failureCount >= 2) return false;
-      if (error instanceof Error && error.message.includes('Network')) return true;
-      return false;
-    },
+    staleTime: QUERY_CONFIG.STALE_TIME,
+    gcTime: QUERY_CONFIG.GARBAGE_COLLECTION_TIME,
+    refetchOnWindowFocus: QUERY_CONFIG.REFETCH_ON_WINDOW_FOCUS,
+    retry: shouldRetryNetworkError,
   });
 }
 

@@ -156,7 +156,7 @@ export default function ProductsPage() {
         columns={columns}
         loading={isLoading}
         loadingMore={isFetchingNextPage}
-        error={loadError?.message || null}
+        error={loadError ? (loadError as Error).message || 'An error occurred' : null}
         hasMore={hasNextPage}
         onEdit={openEdit}
         onDelete={confirmDelete}

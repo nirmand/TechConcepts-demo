@@ -32,4 +32,4 @@ mkcert -install
 mkcert localhost
 
 ## Running front-end app on local
-node server.js
+npm run dev

@@ -69,7 +69,7 @@ export default function Home() {
         columns={columns} 
         loading={isLoading}
         loadingMore={isFetchingNextPage}
-        error={error?.message || null}
+        error={error ? (error as Error).message || 'An error occurred' : null}
         hasMore={hasNextPage}
         onRetry={() => refetch()}
         observerRef={(node: HTMLDivElement | null) => {

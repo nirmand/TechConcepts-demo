@@ -1,7 +1,7 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { categoriesApi, type ProductCategory } from '@/lib/api';
+import { categoriesApi } from '@/lib/api';
 import { 
   getValidatedPageSize, 
   shouldRetryNetworkError, 

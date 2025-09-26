@@ -1,5 +1,7 @@
 ## Quick Links:
 
+
+
 ### [Development Handbook](/doc/dev-handbook.md)
 ### [Value objects explanation](/doc/arch-valueobjects.md)
 
